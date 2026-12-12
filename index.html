@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Lanzadera: abre el dashboard del piso a pantalla completa, como una app.
+     Esta página NO contiene ningún enlace ni dato: cada persona pega el suyo y se queda solo en su teléfono. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Piso">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Piso</title>
+<style>
+  :root { color-scheme: light dark; --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink2: #666; --ring: rgba(11,11,11,.12); --acento: #6a4ce2; }
+  @media (prefers-color-scheme: dark) { :root { --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --ring: rgba(255,255,255,.12); --acento: #9887ef; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #marco { position: fixed; inset: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); display: none; }
+  #marco iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--page); }
+  #cargando { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: var(--ink2); pointer-events: none; }
+  .pagina { max-width: 520px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 18px 40px; display: none; }
+  .tarjeta { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  h1 { font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 40px; height: 40px; border-radius: 10px; }
+  p { line-height: 1.45; }
+  .sub { color: var(--ink2); font-size: 14px; }
+  textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--ring); border-radius: 10px; background: var(--page); color: var(--ink); min-height: 90px; }
+  button, .boton { display: inline-block; font: inherit; font-size: 16px; padding: 12px 18px; border-radius: 999px; border: 0; background: var(--acento); color: #fff; cursor: pointer; text-decoration: none; margin-top: 10px; }
+  .boton.claro { background: transparent; color: var(--ink); border: 1px solid var(--ring); }
+  ol { padding-left: 22px; } li { margin: 6px 0; line-height: 1.4; }
+  .error { color: #dc3c3d; font-size: 14px; min-height: 1em; }
+</style>
+</head>
+<body>
+<div id="marco"></div>
+<div id="cargando">Abriendo…</div>
+
+<!-- 1) Pegar el enlace -->
+<div class="pagina" id="pegar">
+  <div class="tarjeta">
+    <h1><img src="apple-touch-icon.png" alt="">Abrir el piso como app</h1>
+    <p class="sub">Pega aquí <b>tu enlace del dashboard</b> (mejor el «📱 Para el móvil»). Se queda guardado <b>solo en este teléfono</b>: esta página no lo envía a ningún sitio.</p>
+    <textarea id="enlace" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="error" id="error"></div>
+    <button id="preparar">Preparar</button>
+  </div>
+</div>
+
+<!-- 2) Instrucciones para añadirlo a la pantalla de inicio -->
+<div class="pagina" id="instrucciones">
+  <div class="tarjeta">
+    <h1><img src="apple-touch-icon.png" alt="">¡Listo! Ahora añádelo</h1>
+    <p>En el iPhone, con Safari:</p>
+    <ol>
+      <li>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
+      <li>Elige <b>«Añadir a pantalla de inicio»</b>.</li>
+      <li>Ponle el nombre que quieras (por ejemplo, el del piso). Si aparece <b>«Abrir como app web»</b>, déjalo activado.</li>
+      <li>Pulsa <b>Añadir</b>. Ábrelo siempre desde ese icono.</li>
+    </ol>
+    <p class="sub">En Android (Chrome): menú ⋮ → «Añadir a pantalla de inicio».</p>
+    <p class="sub">No compartas la dirección de esta página tal como está ahora: lleva tu enlace dentro.</p>
+    <a class="boton" href="#" id="probar">Abrir el dashboard</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  var CLAVE = 'lanzadera-enlace-v1';
+  var VALIDO = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.\-]+|macros)\/s\/[\w\-]+\/exec\?k=[\w\-]+(&d=(pc|movil))?$/;
+  var $ = function (id) { return document.getElementById(id); };
+  var mostrar = function (id) { ['pegar', 'instrucciones'].forEach(function (x) { $(x).style.display = x === id ? 'block' : 'none'; }); };
+  var comoApp = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+  function guardado() { try { return localStorage.getItem(CLAVE) || ''; } catch (e) { return ''; } }
+  function guardar(u) { try { localStorage.setItem(CLAVE, u); } catch (e) {} }
+  function deHash() {
+    var m = /[#&]u=([^&]+)/.exec(location.hash);
+    if (!m) return '';
+    try { var u = decodeURIComponent(m[1]); return VALIDO.test(u) ? u : ''; } catch (e) { return ''; }
+  }
+  function abrir(u) {
+    mostrar('');
+    $('cargando').style.display = 'flex';
+    var f = document.createElement('iframe');
+    f.src = u;
+    f.setAttribute('allow', 'clipboard-write');
+    f.onload = function () { $('cargando').style.display = 'none'; };
+    $('marco').innerHTML = '';
+    $('marco').appendChild(f);
+    $('marco').style.display = 'block';
+  }
+
+  // «…/#borrar» olvida el enlace guardado (por si te dan uno nuevo)
+  if (/borrar/.test(location.hash)) { try { localStorage.removeItem(CLAVE); } catch (e) {} history.replaceState(null, '', location.pathname); }
+
+  var u = deHash() || guardado();
+  if (u) guardar(u);
+
+  if (u && (comoApp || !deHash())) { abrir(u); }
+  else if (u) { mostrar('instrucciones'); }
+  else { mostrar('pegar'); }
+
+  $('preparar').onclick = function () {
+    var v = $('enlace').value.trim();
+    if (!VALIDO.test(v)) { $('error').textContent = 'Ese no parece el enlace del dashboard. Cópialo entero con el botón «Copiar».'; return; }
+    $('error').textContent = '';
+    guardar(v);
+    if (comoApp) { abrir(v); return; }
+    // el enlace va detrás de «#»: esa parte nunca se envía a ningún servidor
+    history.replaceState(null, '', location.pathname + '#u=' + encodeURIComponent(v));
+    mostrar('instrucciones');
+  };
+  window.addEventListener('hashchange', function () { location.reload(); });
+  $('probar').onclick = function (e) { e.preventDefault(); abrir(guardado()); };
+})();
+</script>
+</body>
+</html>
