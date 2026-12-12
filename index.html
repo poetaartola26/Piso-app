@@ -84,16 +84,12 @@
     if (!m) return '';
     try { var u = decodeURIComponent(m[1]); return VALIDO.test(u) ? u : ''; } catch (e) { return ''; }
   }
+  // Se abre el dashboard directamente (no dentro de un marco): Safari bloquea las cookies de Google
+  // dentro de marcos de otra web y Google contesta «401». Desde el icono, iOS lo muestra dentro de la app.
   function abrir(u) {
     mostrar('');
     $('cargando').style.display = 'flex';
-    var f = document.createElement('iframe');
-    f.src = u;
-    f.setAttribute('allow', 'clipboard-write');
-    f.onload = function () { $('cargando').style.display = 'none'; };
-    $('marco').innerHTML = '';
-    $('marco').appendChild(f);
-    $('marco').style.display = 'block';
+    location.replace(u);
   }
 
   // «…/#borrar» olvida el enlace guardado (por si te dan uno nuevo)
