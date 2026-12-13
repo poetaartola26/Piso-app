@@ -228,6 +228,17 @@
 /* ===== Arranque de la app: enlace guardado en el teléfono + puente con Google ===== */
 (function () {
   var CLAVE = 'lanzadera-enlace-v1';
+  var LZ_VERSION = 'ff534c82';
+  // El iPhone guarda la página de la app: se mira si en GitHub hay una versión más nueva y, si la hay, se carga
+  try {
+    fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = /LZ_VERSION = '(\w+)'/.exec(t);
+      if (!m || m[1] === LZ_VERSION) return;
+      if (sessionStorage.getItem('lz-recarga') === m[1]) return; // una sola vez por versión
+      sessionStorage.setItem('lz-recarga', m[1]);
+      location.replace(location.pathname + '?v=' + m[1] + location.hash);
+    }).catch(function () {});
+  } catch (e) {}
   var VALIDO = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.\-]+|macros)\/s\/[\w\-]+\/exec\?k=[\w\-]+(&d=(pc|movil))?$/;
   var $ = function (id) { return document.getElementById(id); };
   var comoApp = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -296,7 +307,7 @@
       return function () {
         var cuerpo = JSON.stringify({ f: nombre, a: [].slice.call(arguments) });
         function bien(j) { if (j.ok) { if (ok) ok(j.r); } else if (ko) ko({ message: j.e }); }
-        function mal(m) { if (ko) ko({ message: 'No hay conexión con Google (' + m + '). Revisa la conexión y vuelve a intentarlo.' }); }
+        function mal(m) { if (ko) ko({ message: 'No hay conexión con Google (' + m + '). Revisa la conexión y vuelve a intentarlo. [versión ' + LZ_VERSION + ']' }); }
         // si el segundo camino ya funcionó, se usa directamente
         if (PorGet && cuerpo.length < 6000) return porGet(cuerpo, bien, mal);
         fetch(API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo })
