@@ -251,7 +251,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     $('lz-preparar').onclick = function () {
-      var v = $('lz-enlace').value.trim();
+      var v = $('lz-enlace').value.trim().replace(/\/macros\/u\/\d+\//, '/macros/');
       if (!VALIDO.test(v)) { $('lz-error').textContent = 'Ese no parece el enlace del dashboard. Cópialo entero con el botón «Copiar» (debe acabar en /exec?k=…).'; return; }
       guardar(v);
       if (comoApp) { limpiarDireccion(); location.reload(); return; }
@@ -267,11 +267,24 @@
   // Sin enlace, o recién preparado en Safari: se enseñan las instrucciones y no arranca el dashboard
   if (!u || (!comoApp && deHash())) { window.SIN_ENLACE = true; return; }
 
-  var API = u.split('?')[0];
+  // sin «/u/1/» (pasa al copiar la dirección con varias cuentas de Google abiertas)
+  var API = u.split('?')[0].replace(/\/macros\/u\/\d+\//, '/macros/');
   var k = /[?&]k=([\w\-]+)/.exec(u)[1], d = (/[?&]d=(pc|movil)/.exec(u) || [])[1] || 'movil';
   document.body.dataset.k = k;
   document.body.classList.add('disp-' + d);
   if (comoApp) document.body.classList.add('app');
+
+  // Segundo camino: la respuesta llega como <script> (Safari no lo bloquea). Solo para peticiones pequeñas.
+  var PorGet = false, nLlamada = 0;
+  function porGet(cuerpo, bien, mal) {
+    var cb = '__lz' + (++nLlamada) + '_' + Date.now(), s = document.createElement('script'), hecho = false;
+    function fin() { hecho = true; clearTimeout(t); delete window[cb]; s.remove(); }
+    var t = setTimeout(function () { if (!hecho) { fin(); mal('sin respuesta'); } }, 90000);
+    window[cb] = function (j) { if (!hecho) { fin(); bien(j); } };
+    s.onerror = function () { if (!hecho) { fin(); mal('el segundo camino también falla'); } };
+    s.src = API + '?api=1&cb=' + cb + '&q=' + encodeURIComponent(cuerpo);
+    document.head.appendChild(s);
+  }
 
   // Puente: google.script.run.withSuccessHandler(ok).withFailureHandler(ko).funcion(args…) → POST a Google
   function llamada() {
@@ -281,11 +294,18 @@
       if (nombre === 'withFailureHandler') return function (f) { ko = f; return p; };
       if (nombre === 'withUserObject') return function () { return p; };
       return function () {
-        var args = [].slice.call(arguments);
-        fetch(API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ f: nombre, a: args }) })
+        var cuerpo = JSON.stringify({ f: nombre, a: [].slice.call(arguments) });
+        function bien(j) { if (j.ok) { if (ok) ok(j.r); } else if (ko) ko({ message: j.e }); }
+        function mal(m) { if (ko) ko({ message: 'No hay conexión con Google (' + m + '). Revisa la conexión y vuelve a intentarlo.' }); }
+        // si el segundo camino ya funcionó, se usa directamente
+        if (PorGet && cuerpo.length < 6000) return porGet(cuerpo, bien, mal);
+        fetch(API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo })
           .then(function (r) { if (!r.ok) throw new Error('Google ha contestado ' + r.status); return r.json(); })
-          .then(function (j) { if (j.ok) { if (ok) ok(j.r); } else if (ko) ko({ message: j.e }); })
-          .catch(function (e) { if (ko) ko({ message: 'No hay conexión con Google (' + e.message + '). Revisa la conexión y vuelve a intentarlo.' }); });
+          .then(bien)
+          .catch(function (e) {
+            if (cuerpo.length < 6000) porGet(cuerpo, function (j) { PorGet = true; bien(j); }, function (m2) { mal(e.message + ' / ' + m2); });
+            else mal(e.message);
+          });
       };
     } });
     return p;
