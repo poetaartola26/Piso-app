@@ -8,14 +8,13 @@
   body { font: 16px/1.45 -apple-system, system-ui, sans-serif; background: #eef0f3; color: #1b1f24; margin: 0; padding: 18px; }
   .c { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 6px 18px rgba(20,30,50,.08); margin-bottom: 14px; }
   button { font: inherit; padding: 10px 16px; border-radius: 12px; border: 0; background: #1b1f24; color: #fff; }
-  textarea { width: 100%; box-sizing: border-box; font: 14px monospace; height: 90px; }
-  pre { white-space: pre-wrap; word-break: break-word; font: 14px/1.5 ui-monospace, monospace; margin: 0; }
+    pre { white-space: pre-wrap; word-break: break-word; font: 14px/1.5 ui-monospace, monospace; margin: 0; }
 </style>
 </head>
 <body>
 <div class="c">
   <h2 style="margin-top:0">Prueba de conexión con Google</h2>
-  <p id="sin" style="display:none">No encuentro tu enlace guardado. Pégalo aquí:<br><textarea id="enl"></textarea></p>
+  <p id="sin" style="display:none">No encuentro tu enlace guardado. Pégalo aquí:<br><input id="enl" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;font:16px monospace;padding:8px"><br><small>(se ve con puntos para que no salga en las capturas)</small></p>
   <button id="go">Empezar la prueba</button>
 </div>
 <div class="c"><pre id="out">Pulsa «Empezar la prueba» y espera hasta que ponga FIN.</pre></div>
