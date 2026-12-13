@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de conexión</title>
+<style>
+  body { font: 16px/1.45 -apple-system, system-ui, sans-serif; background: #eef0f3; color: #1b1f24; margin: 0; padding: 18px; }
+  .c { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 6px 18px rgba(20,30,50,.08); margin-bottom: 14px; }
+  button { font: inherit; padding: 10px 16px; border-radius: 12px; border: 0; background: #1b1f24; color: #fff; }
+  textarea { width: 100%; box-sizing: border-box; font: 14px monospace; height: 90px; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 14px/1.5 ui-monospace, monospace; margin: 0; }
+</style>
+</head>
+<body>
+<div class="c">
+  <h2 style="margin-top:0">Prueba de conexión con Google</h2>
+  <p id="sin" style="display:none">No encuentro tu enlace guardado. Pégalo aquí:<br><textarea id="enl"></textarea></p>
+  <button id="go">Empezar la prueba</button>
+</div>
+<div class="c"><pre id="out">Pulsa «Empezar la prueba» y espera hasta que ponga FIN.</pre></div>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var guardado = '';
+  try { guardado = localStorage.getItem('lanzadera-enlace-v1') || ''; } catch (e) {}
+  if (!guardado) document.getElementById('sin').style.display = '';
+  function log(t) { out.textContent += '\n' + t; }
+  function conTiempo(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('sin respuesta en ' + ms / 1000 + ' s')); }, ms); })]); }
+  function jsonp(url) {
+    return conTiempo(new Promise(function (si, no) {
+      var cb = '__d' + Math.random().toString(36).slice(2), s = document.createElement('script');
+      window[cb] = function (j) { si(j); };
+      s.onerror = function () { no(new Error('error al cargar')); };
+      s.src = url.replace('CB', cb);
+      document.head.appendChild(s);
+    }), 30000);
+  }
+  async function prueba(nombre, fn) {
+    var t0 = Date.now();
+    try { var r = await fn(); log('✅ ' + nombre + ' → ' + r + ' (' + (Date.now() - t0) + ' ms)'); }
+    catch (e) { log('❌ ' + nombre + ' → ' + (e && e.message || e) + ' (' + (Date.now() - t0) + ' ms)'); }
+  }
+  document.getElementById('go').onclick = async function () {
+    var u = (guardado || document.getElementById('enl').value).trim();
+    var m = /^(https:\/\/script\.google\.com\/[^?#]+\/exec)\?k=([\w\-]+)/.exec(u.replace(/\/macros\/u\/\d+\//, '/macros/'));
+    if (!m) { out.textContent = 'Ese enlace no tiene la forma …/exec?k=…'; return; }
+    var API = m[1], k = m[2];
+    var id = (/\/s\/([\w\-]+)\//.exec(API) || [])[1] || '';
+    out.textContent = 'Navegador: ' + navigator.userAgent + '\nApp instalada: ' + (navigator.standalone === true) +
+      '\nImplementación: ' + id.slice(0, 6) + '…' + id.slice(-4) + '\n';
+    await prueba('1 imagen de Google', function () {
+      return conTiempo(new Promise(function (si, no) { var i = new Image(); i.onload = function () { si('carga'); }; i.onerror = function () { no(new Error('no carga')); }; i.src = 'https://www.google.com/favicon.ico?' + Date.now(); }), 20000);
+    });
+    await prueba('2 script sin llave', function () {
+      return jsonp(API + '?api=1&cb=CB&q=1').then(function (j) { return JSON.stringify(j); });
+    });
+    await prueba('3 fetch GET sin llave', function () {
+      return conTiempo(fetch(API + '?api=1&cb=x&q=1', { credentials: 'omit' }).then(function (r) { return r.text().then(function (t) { return 'estado ' + r.status + ', ' + t.slice(0, 60); }); }), 30000);
+    });
+    await prueba('4 fetch POST sin llave', function () {
+      return conTiempo(fetch(API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"f":"x"}' })
+        .then(function (r) { return r.text().then(function (t) { return 'estado ' + r.status + ', ' + t.slice(0, 60); }); }), 30000);
+    });
+    await prueba('5 POST a ciegas', function () {
+      return conTiempo(fetch(API, { method: 'POST', mode: 'no-cors', body: '{"f":"x"}' }).then(function (r) { return 'llega (tipo ' + r.type + ')'; }), 30000);
+    });
+    await prueba('6 script con llave (cargar datos)', function () {
+      var q = encodeURIComponent(JSON.stringify({ f: 'cargarDatos', a: [k] }));
+      return jsonp(API + '?api=1&cb=CB&q=' + q).then(function (j) { return j.ok ? 'datos recibidos (' + JSON.stringify(j.r).length + ' caracteres)' : 'Google dice: ' + j.e; });
+    });
+    log('\nFIN');
+  };
+})();
+</script>
+</body>
+</html>
