@@ -3,80 +3,234 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Lanzadera: abre el dashboard del piso a pantalla completa, como una app.
-     Esta página NO contiene ningún enlace ni dato: cada persona pega el suyo y se queda solo en su teléfono. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Piso">
-<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef0f3">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Piso</title>
 <style>
-  :root { color-scheme: light dark; --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink2: #666; --ring: rgba(11,11,11,.12); --acento: #6a4ce2; }
-  @media (prefers-color-scheme: dark) { :root { --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --ring: rgba(255,255,255,.12); --acento: #9887ef; } }
+  /* App del móvil: márgenes para la muesca y la barra de inicio del iPhone */
+  body.app .wrap { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); padding-left: calc(10px + env(safe-area-inset-left)); padding-right: calc(10px + env(safe-area-inset-right)); }
+  body.app #guardando { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  body.app { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  /* Pantallas de la lanzadera (pegar el enlace y añadir a la pantalla de inicio) */
+  .lz { max-width: 520px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 18px 40px; display: none; }
+  .lz-t { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 18px; }
+  .lz h1 { font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+  .lz h1 img { width: 40px; height: 40px; border-radius: 10px; }
+  .lz p, .lz li { line-height: 1.45; } .lz ol { padding-left: 22px; }
+  .lz textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--axis); border-radius: 10px; background: var(--page); color: var(--ink); min-height: 90px; }
+  .lz-b { display: inline-block; font: inherit; font-size: 16px; padding: 12px 18px; border-radius: 999px; border: 0; background: #1b1f24; color: #fff; cursor: pointer; text-decoration: none; margin: 10px 6px 0 0; }
+  .lz-b.claro { background: transparent; color: var(--ink); border: 1px solid var(--ring); }
+  .lz-err { color: var(--neg); font-size: 14px; min-height: 1em; }
+</style>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+    --agua: #257de0; --gas: #f47230; --seguro-hogar: #00b894; --luz: #f2a600;
+    --seguro-vida: #ee7fac; --comunidad: #008a17; --hipoteca: #6a4ce2; --limpieza: #0b5f6b; --impuestos: #ec4647; --otros: #8a8a8a; --derrama: #6a4ce2;
+    --renta: #6a4ce2; --alquiler: #257de0; --pos: #2370cd; --neg: #dc3c3d; --estimada: #bdbdbd;
+    --good: #006c10;
+  }
+  /* Temas de color. Ya NO se sigue el modo oscuro del teléfono: el tema es siempre el mismo (TEMA, más abajo). */
+  .viz-root.tema-oscuro {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --agua: #338ced; --gas: #e76624; --seguro-hogar: #00a888; --luz: #d28e05;
+    --seguro-vida: #e24d8b; --comunidad: #0aac23; --hipoteca: #9887ef; --limpieza: #2a9fb0; --impuestos: #eb6263; --otros: #5e5e5e; --derrama: #9887ef;
+    --renta: #9887ef; --alquiler: #338ced; --pos: #338ced; --neg: #eb6263; --estimada: #5a5a5a;
+    --good: #53c556;
+  }
+  .viz-root.tema-crema {
+    --page: #f5efe6; --surface: #fffcf7; --ink: #2b241d; --ink2: #7a6d5f;
+    --grid: #ebe2d5; --axis: #cbbba5; --ring: rgba(80,55,25,0.14);
+    --agua: #2f78b0; --gas: #d2692a; --seguro-hogar: #2f8f7a; --luz: #d9a21b;
+    --seguro-vida: #c4687f; --comunidad: #5d8a3a; --hipoteca: #8a5a44; --limpieza: #2e6b66; --impuestos: #c2453a; --otros: #9a8f82; --derrama: #8a5a44;
+    --renta: #b5562f; --alquiler: #2f78b0; --pos: #2f6f8f; --neg: #c2453a; --estimada: #cfc4b4;
+    --good: #4d7a2a;
+  }
+  .viz-root.tema-marino {
+    --page: #edf1f6; --surface: #ffffff; --ink: #13233a; --ink2: #5b6b80;
+    --grid: #dfe5ee; --axis: #b6c2d2; --ring: rgba(19,35,58,0.12);
+    --agua: #2a7de1; --gas: #ef7a3a; --seguro-hogar: #11a39a; --luz: #f0b323;
+    --seguro-vida: #e07aa6; --comunidad: #2e9b4f; --hipoteca: #3d5a99; --limpieza: #2b7f8f; --impuestos: #de4b4b; --otros: #8b96a5; --derrama: #3d5a99;
+    --renta: #1f4e8c; --alquiler: #2a7de1; --pos: #1f6fd1; --neg: #d64545; --estimada: #c3ccd8;
+    --good: #1f8a4c;
+  }
+  .viz-root.tema-salvia {
+    --page: #f2f4ef; --surface: #ffffff; --ink: #1f2a22; --ink2: #66705f;
+    --grid: #e3e8df; --axis: #bfc8b8; --ring: rgba(31,42,34,0.12);
+    --agua: #3a86b8; --gas: #e07b3f; --seguro-hogar: #3aa088; --luz: #e3ad2b;
+    --seguro-vida: #d47f9c; --comunidad: #5b8f3e; --hipoteca: #6b7f4f; --limpieza: #2f7466; --impuestos: #c8553d; --otros: #929a8c; --derrama: #6b7f4f;
+    --renta: #4f7a5a; --alquiler: #3a86b8; --pos: #2e7d6b; --neg: #c4513a; --estimada: #cdd4c8;
+    --good: #3f7f2e;
+  }
+  /* Tema «Tarjetas flotantes» (elegido el 13/12/2026): gris claro, tarjetas blancas con sombra suave.
+     Los colores de los gastos (renta, agua, gas, luz, limpieza…) son los del tema claro. */
+  .viz-root.tema-flotantes {
+    --page: #eef0f3; --surface: #ffffff; --ink: #1b1f24; --ink2: #6b737d;
+    --grid: #e8eaee; --axis: #c9cdd3; --ring: rgba(20,30,50,0.10);
+    --sombra: 0 6px 18px rgba(20,30,50,0.08);
+  }
+  .tema-flotantes .card, .tema-flotantes .kpi { border: 0; box-shadow: var(--sombra); border-radius: 18px; }
+  .tema-flotantes .tile { border: 0; border-left: 6px solid var(--c); box-shadow: var(--sombra); border-radius: 16px; }
+  .tema-flotantes .card.aviso { border-left: 4px solid var(--neg); }
+  .tema-flotantes .btn, .tema-flotantes .chip { border-color: var(--grid); }
+  .tema-flotantes .btn.primario, .tema-flotantes .chip.on { border-color: var(--ink); }
+  .tema-flotantes .modal .box { border-radius: 18px; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  #marco { position: fixed; inset: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); display: none; }
-  #marco iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--page); }
-  #cargando { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: var(--ink2); pointer-events: none; }
-  .pagina { max-width: 520px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 18px 40px; display: none; }
-  .tarjeta { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
-  h1 { font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
-  h1 img { width: 40px; height: 40px; border-radius: 10px; }
-  p { line-height: 1.45; }
-  .sub { color: var(--ink2); font-size: 14px; }
-  textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--ring); border-radius: 10px; background: var(--page); color: var(--ink); min-height: 90px; }
-  button, .boton { display: inline-block; font: inherit; font-size: 16px; padding: 12px 18px; border-radius: 999px; border: 0; background: var(--acento); color: #fff; cursor: pointer; text-decoration: none; margin-top: 10px; }
-  .boton.claro { background: transparent; color: var(--ink); border: 1px solid var(--ring); }
-  ol { padding-left: 22px; } li { margin: 6px 0; line-height: 1.4; }
-  .error { color: #dc3c3d; font-size: 14px; min-height: 1em; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--ink); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  header h1 { font-size: 22px; margin: 0; flex: 1 1 auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--ring); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .chip.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .chip .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .sub { color: var(--ink2); font-size: 13px; margin: 0 0 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
+  .kpi .l { color: var(--ink2); font-size: 13px; }
+  .kpi .v { font-size: 26px; font-weight: 600; margin-top: 4px; }
+  .kpi .s { color: var(--ink2); font-size: 12px; margin-top: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { text-align: left; background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; cursor: pointer; font: inherit; color: var(--ink); border-left: 6px solid var(--c); }
+  .tile:hover { box-shadow: 0 2px 8px var(--ring); }
+  .tile .n { font-weight: 600; }
+  .tile .v { font-size: 22px; font-weight: 600; margin: 6px 0 2px; }
+  .tile .s { color: var(--ink2); font-size: 12px; }
+  .back { margin-bottom: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--ink2); margin: 8px 0 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .chart { position: relative; }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { fill: var(--ink2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring); box-shadow: 0 4px 14px rgba(0,0,0,.15); border-radius: 8px; padding: 8px 10px; font-size: 12px; white-space: nowrap; z-index: 5; display: none; }
+  .tip b { display: block; margin-bottom: 4px; }
+  .tip .r { display: flex; justify-content: space-between; gap: 14px; }
+  .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  details summary { cursor: pointer; color: var(--ink2); font-size: 13px; }
+  .conceptos { font-size: 13px; color: var(--ink2); margin: 6px 0 0; }
+  .conceptos div { display: flex; justify-content: space-between; gap: 12px; }
+  .btn { border: 1px solid var(--ring); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .tag { font-size: 11px; border-radius: 4px; padding: 1px 6px; border: 1px solid var(--ring); color: var(--ink2); margin-left: 6px; white-space: nowrap; }
+  .aviso { border-left: 4px solid var(--neg); }
+  .vacio { color: var(--ink2); padding: 24px 0; text-align: center; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .modal .box { background: var(--surface); border-radius: 12px; width: min(900px, 100%); height: min(90vh, 1000px); display: flex; flex-direction: column; overflow: hidden; }
+  .modal .bar { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--grid); }
+  .modal .bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .modal .hojas { flex: 1; overflow: auto; background: #525659; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .modal .hojas canvas, .modal .hojas img { background: #fff; max-width: 100%; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  .modal .hojas .vacio { color: #fff; }
+  .pos { color: var(--good); }
+  .neg { color: var(--neg); }
+  .sr { position: absolute; left: -9999px; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; margin: 8px 0 12px; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+  .form input, .form select { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; }
+  .form .ancho { grid-column: 1 / -1; }
+  .meses { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+  .meses label { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--ring); border-radius: 8px; padding: 6px 8px; font-size: 14px; cursor: pointer; }
+  .btn.primario { background: var(--ink); color: var(--surface); border-color: var(--ink); padding: 8px 16px; font-size: 14px; }
+  .items { border: 1px solid var(--ring); border-radius: 10px; margin: 6px 0 10px; max-height: 340px; overflow-y: auto; }
+  .items label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--grid); cursor: pointer; font-size: 14px; color: var(--ink); }
+  .items label:last-child, .items .it-fila:last-child { border-bottom: 0; }
+  tr.pago td, tr.desglose td { border-bottom: 0; }
+  tr.desglose td { padding-top: 2px; padding-bottom: 4px; font-size: 13px; color: var(--ink2); }
+  tr.desglose + tr:not(.desglose):not(.editando) td { border-top: 1px solid var(--grid); }
+  tr.desglose .lapiz { padding: 2px 8px; }
+  .items .it-fila { display: flex; align-items: center; border-bottom: 1px solid var(--grid); padding-right: 8px; }
+  .items .it-fila label { flex: 1; border-bottom: 0; }
+  .items label span:nth-child(2) { flex: 1; }
+  .items input { width: 18px; height: 18px; }
+  .saldo { font-size: 24px; font-weight: 600; margin: 4px 0; }
+  .ok { color: var(--good); }
+  @media (max-width: 560px) { .hide-sm { display: none; } .kpi .v { font-size: 22px; } }
+  .fl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 7px 6px; border-bottom: 1px solid var(--ring); }
+  .fl:last-child { border-bottom: 0; }
+  .fl .num { text-align: right; margin-left: auto; white-space: nowrap; }
+  .of { display: grid; grid-template-columns: minmax(120px,1.2fr) auto minmax(180px,3fr) auto; gap: 4px 12px; align-items: start; padding: 9px 6px; border-bottom: 1px solid var(--ring); }
+  .of .num { text-align: right; white-space: nowrap; }
+  @media (max-width: 560px) { .of { grid-template-columns: 1fr auto; } .of .ver { grid-column: 1 / -1; } .of .quitar { grid-column: 2; grid-row: 1; } .of .precio { grid-column: 1; text-align: left; } }
+  /* Enlace para PC (&d=pc): pantalla ancha. Enlace para móvil (&d=movil): una columna, letra y botones grandes. Sin &d: se adapta solo. */
+  .disp-pc .wrap { max-width: 1280px; padding: 24px; }
+  @media (max-width: 560px) { .disp-pc .hide-sm { display: revert; } }
+  .disp-movil .wrap { max-width: 640px; padding: 10px; }
+  .disp-movil body, body.disp-movil { font-size: 16px; }
+  .disp-movil .hide-sm { display: none; }
+  .disp-movil .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .disp-movil .kpi .v { font-size: 22px; }
+  .disp-movil .grid, .disp-movil .form { grid-template-columns: 1fr; }
+  .disp-movil .btn, .disp-movil .chip { min-height: 42px; font-size: 16px; padding: 8px 14px; }
+  .disp-movil input, .disp-movil select, .disp-movil textarea { font-size: 16px; min-height: 40px; }
+  .disp-movil input[type=checkbox] { min-height: 0; width: 22px; height: 22px; }
+  .disp-movil summary { padding: 6px 0; }
+  .disp-movil table { font-size: 14px; }
+  .disp-movil header h1 { font-size: 20px; }
+  .disp-movil .of { grid-template-columns: 1fr auto; } .disp-movil .of .ver { grid-column: 1 / -1; } .disp-movil .of .quitar { grid-column: 2; grid-row: 1; } .disp-movil .of .precio { grid-column: 1; text-align: left; }
+  .av { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--grid); }
+  .av-i { font-size: 18px; line-height: 1.2; width: 22px; text-align: center; }
+  .av-t { flex: 1 1 260px; }
+  .av-b { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+  @media (max-width: 560px) { .av-b { margin-left: 32px; justify-content: flex-start; } }
+  .disp-movil .av-b { margin-left: 32px; justify-content: flex-start; }
+
+  /* ---------- Navegación: barra lateral (PC) y barra de abajo (móvil) ---------- */
+  #app.con-nav { max-width: none; padding: 0; }
+  .lay { display: flex; min-height: 100vh; }
+  .side { width: 236px; flex: none; background: var(--surface); box-shadow: 2px 0 14px rgba(20,30,50,.05); padding: 22px 14px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 2; }
+  .marca { font-weight: 700; font-size: 16px; padding: 0 10px 18px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .marca b { width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: var(--surface); display: grid; place-items: center; font-size: 12px; flex: none; }
+  .it { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 10px; color: var(--ink2); font: inherit; font-size: 14.5px; background: none; border: 0; text-align: left; cursor: pointer; width: 100%; }
+  .it:hover { background: var(--page); }
+  .it.on { background: var(--page); color: var(--ink); font-weight: 600; }
+  .side .sep { border-top: 1px solid var(--grid); margin: 8px 10px; }
+  .side .pie { margin-top: auto; padding-top: 12px; }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .principal { flex: 1; min-width: 0; padding: 22px 28px 40px; max-width: 1180px; }
+  .principal header h1 { font-size: 24px; }
+  .tabbar { display: none; }
+  /* móvil */
+  .modo-movil .side { display: none; }
+  .modo-movil .principal { padding: calc(14px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto; }
+  .modo-movil .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--grid); justify-content: space-around; padding: 7px 4px calc(7px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 14px rgba(20,30,50,.05); }
+  .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; font-size: 11px; color: var(--ink2); background: none; border: 0; padding: 4px 0; flex: 1; cursor: pointer; min-height: 0 !important; }
+  .tabbar button.on { color: var(--ink); font-weight: 600; }
+  .tabbar .ic { width: 24px; height: 24px; }
+  .modo-movil header { gap: 8px; }
+  .modo-movil header h1 { font-size: 22px; }
+  .modo-movil header .chips { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .mas .it { font-size: 16px; padding: 14px 12px; border-bottom: 1px solid var(--grid); border-radius: 0; }
+  .mas .it:last-child { border-bottom: 0; }
+  .modo-movil #guardando { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #guardando { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(80px); background: var(--ink); color: var(--surface); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: transform .2s, opacity .2s; z-index: 50; pointer-events: none; }
+  #guardando.on { transform: translateX(-50%); opacity: 0.92; }
 </style>
 </head>
-<body>
-<div id="marco"></div>
-<div id="cargando">Abriendo…</div>
-
-<!-- 1) Pegar el enlace -->
-<div class="pagina" id="pegar">
-  <div class="tarjeta">
-    <h1><img src="apple-touch-icon.png" alt="">Abrir el piso como app</h1>
-    <p class="sub">Pega aquí <b>tu enlace del dashboard</b> (mejor el «📱 Para el móvil»). Se queda guardado <b>solo en este teléfono</b>: esta página no lo envía a ningún sitio.</p>
-    <textarea id="enlace" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-    <div class="error" id="error"></div>
-    <button id="preparar">Preparar</button>
-  </div>
-</div>
-
-<!-- 2) Instrucciones para añadirlo a la pantalla de inicio -->
-<div class="pagina" id="instrucciones">
-  <div class="tarjeta">
-    <h1><img src="apple-touch-icon.png" alt="">¡Listo! Ahora añádelo</h1>
-    <p>En el iPhone, con Safari:</p>
-    <ol>
-      <li>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
-      <li>Elige <b>«Añadir a pantalla de inicio»</b>.</li>
-      <li>Ponle el nombre que quieras (por ejemplo, el del piso). Si aparece <b>«Abrir como app web»</b>, déjalo activado.</li>
-      <li>Pulsa <b>Añadir</b>. Ábrelo siempre desde ese icono.</li>
-    </ol>
-    <p class="sub">En Android (Chrome): menú ⋮ → «Añadir a pantalla de inicio».</p>
-    <p class="sub">No compartas la dirección de esta página tal como está ahora: lleva tu enlace dentro.</p>
-    <a class="boton" href="#" id="probar">Abrir el dashboard</a>
-  </div>
-</div>
-
+<body class="viz-root" data-rol="" data-k="" data-nombre="">
 <script>
+/* ===== Arranque de la app: enlace guardado en el teléfono + puente con Google ===== */
 (function () {
   var CLAVE = 'lanzadera-enlace-v1';
   var VALIDO = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.\-]+|macros)\/s\/[\w\-]+\/exec\?k=[\w\-]+(&d=(pc|movil))?$/;
   var $ = function (id) { return document.getElementById(id); };
-  var mostrar = function (id) { ['pegar', 'instrucciones'].forEach(function (x) { $(x).style.display = x === id ? 'block' : 'none'; }); };
   var comoApp = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-
   function guardado() { try { return localStorage.getItem(CLAVE) || ''; } catch (e) { return ''; } }
   function guardar(u) { try { localStorage.setItem(CLAVE, u); } catch (e) {} }
   function deHash() {
@@ -84,37 +238,1973 @@
     if (!m) return '';
     try { var u = decodeURIComponent(m[1]); return VALIDO.test(u) ? u : ''; } catch (e) { return ''; }
   }
-  // Se abre el dashboard directamente (no dentro de un marco): Safari bloquea las cookies de Google
-  // dentro de marcos de otra web y Google contesta «401». Desde el icono, iOS lo muestra dentro de la app.
-  function abrir(u) {
-    mostrar('');
-    $('cargando').style.display = 'flex';
-    location.replace(u);
+  function limpiarDireccion() { history.replaceState(null, '', location.pathname); }
+  window.LZ_CAMBIAR = function () { try { localStorage.removeItem(CLAVE); } catch (e) {} limpiarDireccion(); location.reload(); };
+  function pantalla(id) {
+    document.getElementById('app').style.display = 'none';
+    ['lz-pegar', 'lz-instr'].forEach(function (x) { $(x).style.display = x === id ? 'block' : 'none'; });
   }
 
-  // «…/#borrar» olvida el enlace guardado (por si te dan uno nuevo)
-  if (/borrar/.test(location.hash)) { try { localStorage.removeItem(CLAVE); } catch (e) {} history.replaceState(null, '', location.pathname); }
-
+  if (/borrar/.test(location.hash)) { try { localStorage.removeItem(CLAVE); } catch (e) {} limpiarDireccion(); }
   var u = deHash() || guardado();
   if (u) guardar(u);
 
-  if (u && (comoApp || !deHash())) { abrir(u); }
-  else if (u) { mostrar('instrucciones'); }
-  else { mostrar('pegar'); }
+  document.addEventListener('DOMContentLoaded', function () {
+    $('lz-preparar').onclick = function () {
+      var v = $('lz-enlace').value.trim();
+      if (!VALIDO.test(v)) { $('lz-error').textContent = 'Ese no parece el enlace del dashboard. Cópialo entero con el botón «Copiar» (debe acabar en /exec?k=…).'; return; }
+      guardar(v);
+      if (comoApp) { limpiarDireccion(); location.reload(); return; }
+      // el enlace va detrás de «#»: esa parte nunca sale del teléfono
+      history.replaceState(null, '', location.pathname + '#u=' + encodeURIComponent(v));
+      pantalla('lz-instr');
+    };
+    $('lz-abrir').onclick = function (e) { e.preventDefault(); limpiarDireccion(); location.reload(); };
+    $('lz-cambiar').onclick = function (e) { e.preventDefault(); window.LZ_CAMBIAR(); };
+    if (window.SIN_ENLACE) pantalla(u ? 'lz-instr' : 'lz-pegar');
+  });
 
-  $('preparar').onclick = function () {
-    var v = $('enlace').value.trim();
-    if (!VALIDO.test(v)) { $('error').textContent = 'Ese no parece el enlace del dashboard. Cópialo entero con el botón «Copiar».'; return; }
-    $('error').textContent = '';
-    guardar(v);
-    if (comoApp) { abrir(v); return; }
-    // el enlace va detrás de «#»: esa parte nunca se envía a ningún servidor
-    history.replaceState(null, '', location.pathname + '#u=' + encodeURIComponent(v));
-    mostrar('instrucciones');
-  };
-  window.addEventListener('hashchange', function () { location.reload(); });
-  $('probar').onclick = function (e) { e.preventDefault(); abrir(guardado()); };
+  // Sin enlace, o recién preparado en Safari: se enseñan las instrucciones y no arranca el dashboard
+  if (!u || (!comoApp && deHash())) { window.SIN_ENLACE = true; return; }
+
+  var API = u.split('?')[0];
+  var k = /[?&]k=([\w\-]+)/.exec(u)[1], d = (/[?&]d=(pc|movil)/.exec(u) || [])[1] || 'movil';
+  document.body.dataset.k = k;
+  document.body.classList.add('disp-' + d);
+  if (comoApp) document.body.classList.add('app');
+
+  // Puente: google.script.run.withSuccessHandler(ok).withFailureHandler(ko).funcion(args…) → POST a Google
+  function llamada() {
+    var ok = null, ko = null, p;
+    p = new Proxy({}, { get: function (t, nombre) {
+      if (nombre === 'withSuccessHandler') return function (f) { ok = f; return p; };
+      if (nombre === 'withFailureHandler') return function (f) { ko = f; return p; };
+      if (nombre === 'withUserObject') return function () { return p; };
+      return function () {
+        var args = [].slice.call(arguments);
+        fetch(API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ f: nombre, a: args }) })
+          .then(function (r) { if (!r.ok) throw new Error('Google ha contestado ' + r.status); return r.json(); })
+          .then(function (j) { if (j.ok) { if (ok) ok(j.r); } else if (ko) ko({ message: j.e }); })
+          .catch(function (e) { if (ko) ko({ message: 'No hay conexión con Google (' + e.message + '). Revisa la conexión y vuelve a intentarlo.' }); });
+      };
+    } });
+    return p;
+  }
+  window.google = { script: { get run() { return llamada(); } } };
 })();
+</script>
+<div class="lz" id="lz-pegar"><div class="lz-t">
+  <h1><img src="apple-touch-icon.png" alt="">Abrir el piso como app</h1>
+  <p class="sub">Pega aquí <b>tu enlace del dashboard</b> (mejor el «📱 Para el móvil»). Se queda guardado <b>solo en este teléfono</b>.</p>
+  <textarea id="lz-enlace" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="lz-err" id="lz-error"></div>
+  <button class="lz-b" id="lz-preparar">Preparar</button>
+</div></div>
+<div class="lz" id="lz-instr"><div class="lz-t">
+  <h1><img src="apple-touch-icon.png" alt="">¡Listo! Ahora añádelo</h1>
+  <p><b>Hazlo desde esta pantalla</b>, para que salga la casita.</p>
+  <p><b>iPhone (Safari):</b></p>
+  <ol>
+    <li>Pulsa <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
+    <li>Elige <b>«Añadir a pantalla de inicio»</b>. Debe salir la casita morada.</li>
+    <li>Ponle el nombre que quieras. Si aparece <b>«Abrir como app web»</b>, déjalo activado.</li>
+    <li>Pulsa <b>Añadir</b> y ábrelo siempre desde ese icono.</li>
+  </ol>
+  <p><b>Android (Chrome):</b> menú <b>⋮</b> → <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.</p>
+  <p class="sub">La primera vez que lo abras desde el icono puede pedirte otra vez el enlace: pégalo y ya se acuerda.</p>
+  <a class="lz-b" href="#" id="lz-abrir">Abrir el dashboard aquí</a>
+  <a class="lz-b claro" href="#" id="lz-cambiar">Cambiar el enlace</a>
+</div></div>
+
+<div class="wrap" id="app"><div class="vacio">Cargando…</div></div>
+<div class="tip" id="tip"></div>
+
+<script>
+// Tema de color del dashboard: 'flotantes' (el elegido), 'claro', 'oscuro', 'crema', 'marino' o 'salvia'. Es fijo (no depende del teléfono).
+var TEMA = 'flotantes';
+if (TEMA !== 'claro') document.body.classList.add('tema-' + TEMA);
+(function () { var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = getComputedStyle(document.body).getPropertyValue('--page').trim() || '#f9f9f9'; })();
+var BODY = document.body.dataset;
+var K = BODY.k, ROL = BODY.rol || 'auto'; // 'auto': en la app del móvil el rol llega con los datos
+function fijarRol() { if (ROL === 'auto' && S.data && S.data.rol) { ROL = S.data.rol; S.pantalla = principal(); } }
+var NOMBRES = {
+  agua: 'Agua', gas: 'Gas', 'seguro-hogar': 'Seguro de hogar', luz: 'Luz', 'seguro-vida': 'Seguro de vida',
+  comunidad: 'Comunidad', hipoteca: 'Hipoteca', limpieza: 'Limpieza', impuestos: 'Impuestos (IBI, basuras)', otros: 'Otros gastos', alquiler: 'Alquiler', 'otros-ingresos': 'Otros ingresos'
+};
+var ORDEN = ['agua', 'gas', 'seguro-hogar', 'luz', 'seguro-vida', 'comunidad', 'hipoteca', 'limpieza', 'impuestos', 'otros'];
+var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+var S = { data: null, year: null, yearAlq: null, vista: '', pantalla: ROL === 'propietario' ? 'cobros' : 'inicio', filtro: 'todos' };
+// pantalla principal: el propietario entra en «Cobros del alquiler»; los inquilinos, en su inicio
+function principal() { return S.data && S.data.rol === 'propietario' ? 'cobros' : 'inicio'; }
+
+/* ---------- años: natural (ene-dic) o de alquiler (ago-jul) ---------- */
+function MI() { return S.data.mesInicio || 1; }
+var PANT_ALQ = ['cobros', 'lista', 'cobrar', 'gastonuevo', 'gcontrato', 'rentames'];
+function modoAlq() { return MI() !== 1 && (S.data.rol === 'inquilino' || PANT_ALQ.indexOf(S.pantalla) >= 0); }
+function anioDe(f, alq) { var y = Number(f.slice(0, 4)), m = Number(f.slice(5, 7)); return String(alq && m < MI() ? y - 1 : y); }
+function Y() { return modoAlq() ? S.yearAlq : S.year; }
+function etiqueta(y, alq) { return alq ? y + '/' + String(Number(y) + 1).slice(2) : String(y); }
+function YL() { return etiqueta(Y(), modoAlq()); }
+function MO() { var o = modoAlq() ? MI() - 1 : 0; return MESES.slice(o).concat(MESES.slice(0, o)); }
+function posMes(f) { var m = Number(f.slice(5, 7)) - 1; return modoAlq() ? (m - (MI() - 1) + 12) % 12 : m; }
+function mesYear(i) { var y = Number(Y()); return modoAlq() && i + MI() - 1 >= 12 ? y + 1 : y; }
+
+/* ---------- utilidades ---------- */
+function eur(n, dec) {
+  return (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: dec === 0 ? 0 : 2, maximumFractionDigits: dec === 0 ? 0 : 2 }) + ' €';
+}
+function num(n, d) { return (Number(n) || 0).toLocaleString('es-ES', { maximumFractionDigits: d == null ? 2 : d }); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fecha(f) { if (!f) return ''; var p = f.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function col(c) { return 'var(--' + c + ')'; }
+function del(year, fn) { var a = modoAlq(); return S.data.movimientos.filter(function (m) { return anioDe(m.fecha, a) === String(year) && (!fn || fn(m)); }); }
+function suma(lista) { return lista.reduce(function (a, m) { return a + m.importe; }, 0); }
+function porMes(lista, val) {
+  var r = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  lista.forEach(function (m) { r[posMes(m.fecha)] += val ? (Number(val(m)) || 0) : m.importe; });
+  return r;
+}
+function gastosConDatos() {
+  var hay = {};
+  S.data.movimientos.forEach(function (m) { if (m.tipo === 'gasto') hay[m.c] = true; });
+  return ORDEN.filter(function (c) { return S.data.gastosVisibles.indexOf(c) >= 0 && (hay[c] || ['luz', 'agua', 'gas', 'limpieza'].indexOf(c) >= 0); });
+}
+
+/* ---------- carga ---------- */
+function cargar(refrescar) {
+  if (ROL === 'ninguno') {
+    document.getElementById('app').innerHTML = '<div class="card"><h2>Enlace no válido</h2><p class="sub">Pide al propietario el enlace correcto.</p></div>';
+    return;
+  }
+  // 1) Se enseña al momento lo último que viste en este aparato (si lo hay) y se actualiza por detrás
+  var copia = !refrescar && !S.data ? leerCopia() : null;
+  if (copia) { S.data = copia; fijarRol(); ajustarAnios(); pintar(); pastilla('Actualizando…'); }
+  var docsAntes = S.data ? S.data.documentos : null;
+  // 2) Primero lo de la pantalla principal; los documentos llegan después
+  google.script.run.withSuccessHandler(function (json) {
+    var nuevo = JSON.parse(json), habia = !!S.data;
+    if (nuevo.documentos == null) { nuevo.documentos = docsAntes || []; S.docsCargando = true; cargarDocs(); }
+    S.data = nuevo;
+    fijarRol();
+    ajustarAnios();
+    if (habia) repintarConservando(); else pintar();
+    if (copia) pastilla('');
+    guardarCopia();
+  }).withFailureHandler(function (e) {
+    if (copia) { pastilla('⚠️ Sin conexión: estás viendo la última copia', 5000); return; }
+    document.getElementById('app').innerHTML = '<div class="card aviso"><h2>No se han podido cargar los datos</h2><p class="sub">' + esc(e.message) + '</p>' +
+      (window.LZ_CAMBIAR ? '<button class="btn" onclick="LZ_CAMBIAR()">Cambiar el enlace</button> <button class="btn" onclick="location.reload()">Reintentar</button>' : '') + '</div>';
+  })[refrescar ? 'actualizarDatos' : 'cargarDatos'](K, S.vista, !refrescar);
+}
+function cargarDocs() {
+  google.script.run.withSuccessHandler(function (json) {
+    S.docsCargando = false;
+    if (!S.data) return;
+    S.data.documentos = JSON.parse(json);
+    repintarConservando();
+    guardarCopia();
+  }).withFailureHandler(function () { S.docsCargando = false; }).cargarDocumentos(K, S.vista);
+}
+function ajustarAnios() {
+  if (!S.year || anios(false).indexOf(S.year) < 0) S.year = S.data.hoy.slice(0, 4);
+  if (!S.yearAlq || anios(true).indexOf(S.yearAlq) < 0) S.yearAlq = anioDe(S.data.hoy, true);
+}
+// Copia de los datos en este aparato (solo de tu propia vista, nunca de «Ver como inquilino»).
+// Se guarda con una huella del enlace, no con el enlace.
+function claveCopia() {
+  var h = 0;
+  for (var i = 0; i < K.length; i++) h = (h * 31 + K.charCodeAt(i)) | 0;
+  return 'piso-copia-v1-' + h;
+}
+function leerCopia() {
+  try {
+    var c = JSON.parse(localStorage.getItem(claveCopia()) || 'null');
+    if (!c || !c.d || (ROL !== 'auto' && c.d.rol !== ROL)) return null;
+    return c.d;
+  } catch (e) { return null; }
+}
+function guardarCopia() {
+  if (S.vista || !S.data) return;
+  try { localStorage.setItem(claveCopia(), JSON.stringify({ t: Date.now(), d: S.data })); } catch (e) {}
+}
+var PASTILLA_T = null;
+function pastilla(txt, ms) {
+  var el = document.getElementById('guardando');
+  if (!el) { el = document.createElement('div'); el.id = 'guardando'; document.body.appendChild(el); }
+  clearTimeout(PASTILLA_T);
+  if (!txt) { el.className = ''; return; }
+  el.className = 'on'; el.textContent = txt;
+  if (ms) PASTILLA_T = setTimeout(function () { el.className = ''; }, ms);
+}
+function anios(alq) {
+  if (alq === undefined) alq = modoAlq();
+  var a = {};
+  a[anioDe(S.data.hoy, alq)] = true;
+  S.data.movimientos.forEach(function (m) { a[anioDe(m.fecha, alq)] = true; });
+  if (S.data.cuenta) S.data.cuenta.meses.forEach(function (r) { a[anioDe(r.mes + '-01', alq)] = true; });
+  return Object.keys(a).sort();
+}
+
+/* ---------- pantallas ---------- */
+/* ---------- navegación ---------- */
+// Móvil: enlace &d=movil, o pantalla estrecha si el enlace no dice nada. PC: &d=pc o pantalla ancha.
+function esMovil() { var d = BODY.disp; return d === 'movil' || (d !== 'pc' && window.innerWidth < 760); }
+var ICONOS = {
+  inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  gastos: '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>',
+  docs: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
+  inquilinos: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',
+  hipoteca: '<path d="M3 9 12 4l9 5M5 9v9M9.7 9v9M14.3 9v9M19 9v9M3 20h18"/>',
+  renta: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
+  cobrar: '<circle cx="12" cy="12" r="9"/><path d="M15 8.6a4 4 0 1 0 0 6.8M7 11h6M7 13.4h6"/>',
+  gastonuevo: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM12 8v6M9 11h6"/>',
+  lista: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  mas: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  contrato: '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  actualizar: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>'
+};
+function ico(k) { return '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true">' + (ICONOS[k] || '') + '</svg>'; }
+// [pantalla, texto, icono]
+function navLateral() {
+  if (S.data.rol === 'propietario' && !S.vista) return [['cobros', 'Inicio · cobros', 'inicio'], ['cobrar', 'Registrar un cobro o un ajuste', 'cobrar'], ['gastonuevo', 'Añadir gastos sin factura', 'gastonuevo'], ['lista', 'Cobros, recibos y ajustes', 'lista'], ['gcontrato', 'Gastos del contrato', 'contrato'], ['rentames', 'Renta y meses que se cobran', 'calendario'],
+    ['-'], ['inicio', 'Gastos por año', 'gastos'], ['docs', 'Documentos', 'docs'], ['inquilinos', 'Inquilinos', 'inquilinos'], ['hipoteca', 'Hipoteca', 'hipoteca'], ['renta', 'Declaración de la renta', 'renta']];
+  return [['inicio', 'Inicio', 'inicio'], ['cobros', 'Vuestra cuenta', 'lista'], ['consumos', 'Facturas y consumos', 'gastos'], ['docs', 'Documentos', 'docs']];
+}
+function navAbajo() {
+  if (S.data.rol === 'propietario' && !S.vista) return [['cobros', 'Inicio', 'inicio'], ['cobrar', 'Cobrar', 'cobrar'], ['gastonuevo', 'Gasto', 'gastonuevo'], ['lista', 'Cobros', 'lista'], ['mas', 'Más', 'mas']];
+  return [['inicio', 'Inicio', 'inicio'], ['cobros', 'Cuenta', 'lista'], ['consumos', 'Consumos', 'gastos'], ['docs', 'Documentos', 'docs']];
+}
+// En «Más» se marca el apartado si la pantalla actual no está en la barra de abajo
+function navActiva(lista) {
+  var ids = lista.map(function (x) { return x[0]; });
+  if (ids.indexOf(S.pantalla) >= 0) return S.pantalla;
+  if (NOMBRES[S.pantalla] && ids.indexOf('consumos') >= 0) return 'consumos'; // detalle de un gasto (inquilinos)
+  if (ids.indexOf('mas') >= 0) return 'mas';
+  return ids.indexOf('inicio') >= 0 ? 'inicio' : ids[0];
+}
+var TITULOS = { consumos: 'Facturas y consumos', rentames: 'Renta y meses que se cobran', cobros: 'Cobros del alquiler', inicio: 'Gastos por año', docs: 'Documentos', inquilinos: 'Inquilinos', hipoteca: 'Hipoteca y seguros', renta: 'Declaración de la renta', cobrar: 'Registrar un cobro', gastonuevo: 'Añadir un gasto', lista: 'Cobros, recibos y ajustes', mas: 'Más', gcontrato: 'Gastos del contrato' };
+function tituloPantalla() {
+  var prop = S.data.rol === 'propietario' && !S.vista;
+  if (!prop && S.pantalla === 'inicio') return S.data.nombre;
+  if (!prop && S.pantalla === 'cobros') return 'Vuestra cuenta';
+  if (TITULOS[S.pantalla]) return TITULOS[S.pantalla];
+  return NOMBRES[S.pantalla] || S.data.nombre;
+}
+function pantallaMas() {
+  var l = [['inicio', 'Gastos por año', 'gastos'], ['gcontrato', 'Gastos del contrato', 'contrato'], ['rentames', 'Renta y meses que se cobran', 'calendario'], ['docs', 'Documentos', 'docs'], ['inquilinos', 'Inquilinos', 'inquilinos'], ['hipoteca', 'Hipoteca y seguros', 'hipoteca'], ['renta', 'Declaración de la renta', 'renta']];
+  return '<div class="card mas" style="padding:4px 8px">' + l.map(function (x) { return '<button class="it" data-ir="' + x[0] + '">' + ico(x[2]) + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+    '<div class="card mas" style="padding:4px 8px"><button class="it" data-vista="inquilino">' + ico('ojo') + 'Ver como inquilino</button><button class="it" data-actualizar="1">' + ico('actualizar') + 'Actualizar datos</button></div>';
+}
+
+function pintar() {
+  var app = document.getElementById('app');
+  var esProp = S.data.rol === 'propietario';
+  var movil = esMovil();
+  document.body.classList.toggle('modo-movil', movil);
+  document.body.classList.toggle('modo-pc', !movil);
+  app.classList.add('con-nav');
+  var h = '<header><h1>' + esc(movil ? S.data.nombre : tituloPantalla()) + '</h1>';
+  if (movil && ROL === 'propietario') h += '<button class="chip" data-actualizar="1" title="Actualizar datos" aria-label="Actualizar datos">↻</button>';
+  if (S.pantalla !== 'mas') h += '<div class="chips">' +
+    anios().map(function (y) { return '<button class="chip' + (y === Y() ? ' on' : '') + '" data-year="' + y + '">' + etiqueta(y, modoAlq()) + '</button>'; }).join('') +
+    '</div>';
+  if (!movil && ROL === 'propietario') h += '<button class="chip" data-actualizar="1" title="Vuelve a leer la hoja y las facturas nuevas al momento">↻ Actualizar datos</button>';
+  if (ROL === 'propietario' && S.vista) h += '<button class="chip" data-vista="">← Volver a mi vista</button>';
+  h += '</header>';
+  if (movil && ['cobros', 'inicio'].indexOf(S.pantalla) < 0) h += '<h2 style="font-size:19px;margin:0 0 12px">' + esc(tituloPantalla()) + '</h2>';
+  if (S.vista) h += '<div class="card"><p class="sub" style="margin:0">Estás viendo exactamente lo que ven los inquilinos.</p></div>';
+
+  if (S.pantalla === 'inicio') h += esProp ? inicioPropietario() : inicioInquilino();
+  else if (S.pantalla === 'docs') h += pantallaDocs();
+  else if (S.pantalla === 'cobros') h += pantallaCobros(esProp ? 'inicio' : '');
+  else if (S.pantalla === 'lista') h += pantallaCobros('lista');
+  else if (S.pantalla === 'cobrar') h += formCobro();
+  else if (S.pantalla === 'gastonuevo') h += formGasto('limpieza');
+  else if (S.pantalla === 'gcontrato') h += gastosContrato();
+  else if (S.pantalla === 'rentames') h += formRenta();
+  else if (S.pantalla === 'consumos') h += pantallaConsumos();
+  else if (S.pantalla === 'mas') h += pantallaMas();
+  else if (S.pantalla === 'inquilinos') h += pantallaInquilinos();
+  else if (S.pantalla === 'hipoteca') h += pantallaHipoteca();
+  else if (S.pantalla === 'renta') h += pantallaRenta();
+  else h += pantallaGasto(S.pantalla);
+
+  var lat = navLateral(), act = navActiva(lat);
+  var side = '<nav class="side"><div class="marca"><b>PA</b>' + esc(S.data.nombre) + '</div>' +
+    lat.map(function (x) { if (x[0] === '-') return '<div class="sep"></div>'; return '<button class="it' + (x[0] === act ? ' on' : '') + '" data-ir="' + x[0] + '">' + ico(x[2]) + esc(x[1]) + '</button>'; }).join('') +
+    (ROL === 'propietario' ? '<div class="pie"><button class="it" data-vista="' + (S.vista ? '' : 'inquilino') + '">' + ico('ojo') + (S.vista ? '← Volver a mi vista' : 'Ver como inquilino') + '</button></div>' : '') + '</nav>';
+  var ab = navAbajo(), actAb = navActiva(ab);
+  var tab = '<nav class="tabbar">' + ab.map(function (x) { return '<button class="' + (x[0] === actAb ? 'on' : '') + '" data-ir="' + x[0] + '">' + ico(x[2]) + esc(x[1]) + '</button>'; }).join('') + '</nav>';
+  app.innerHTML = '<div class="lay">' + side + '<main class="principal">' + h + '</main></div>' + tab;
+  dibujarGraficos();
+}
+// al girar el móvil o cambiar el tamaño de la ventana, se cambia de barra
+var MOVIL_ANTES = null;
+window.addEventListener('resize', function () { if (!S.data) return; var m = esMovil(); if (m !== MOVIL_ANTES) { MOVIL_ANTES = m; pintar(); } });
+
+function tiles(lista) {
+  return '<div class="grid">' + lista.map(function (c) {
+    var l = del(Y(), function (m) { return m.c === c; });
+    var ult = l[l.length - 1];
+    return '<button class="tile" style="--c:' + col(c) + '" data-ir="' + c + '"><div class="n">' + NOMBRES[c] + '</div>' +
+      '<div class="v">' + eur(suma(l), 0) + '</div><div class="s">' +
+      (ult ? 'Último: ' + eur(ult.importe) + ' · ' + fecha(ult.fecha) : 'Sin datos en ' + YL()) + '</div></button>';
+  }).join('') + '</div>';
+}
+
+/* gastos desde el inicio del contrato en vigor (pantalla principal del propietario) */
+function tarjetasAccesos() {
+  return '<div class="card"><h2>Inquilinos</h2><p class="sub">Contratos, datos de contacto, DNI, documentos y el enlace de cada contrato.</p>' +
+    '<button class="btn primario" data-ir="inquilinos">Ver inquilinos</button></div>' +
+    '<div class="card"><h2>Hipoteca y seguros</h2><p class="sub">Calcula si te compensa cambiar los seguros de hogar y vida aunque pierdas la bonificación.</p>' +
+    '<button class="btn primario" data-ir="hipoteca">Ver hipoteca</button></div>' +
+    '<div class="card"><h2>Resumen para la renta</h2><p class="sub">Ingresos, gastos deducibles y amortización de cada año, con los apartados de Hacienda. Se rellena solo con las facturas que lee el robot.</p>' +
+    '<button class="btn primario" data-ir="renta">Ver resumen ' + esc(S.year) + '</button></div>';
+}
+function gastosContrato() {
+  var cv = S.data.contratoVigor, desde = cv ? cv.inicio : '', hasta = cv && cv.fin ? cv.fin : '9999';
+  var lista = gastosConDatos();
+  var h = '<details class="card" id="gastos-det"' + (S.gastosAbierto || S.pantalla === 'gcontrato' ? ' open' : '') + '><summary style="font-size:16px;font-weight:600;color:var(--ink)">Gastos <span class="sub" style="font-weight:400;font-size:13px">' + (cv ? 'desde el inicio del contrato (' + fecha(desde) + ')' : '(no hay contrato en vigor: todos)') + '</span></summary><div class="grid" style="margin-top:10px">';
+  h += lista.map(function (c) {
+    var l = S.data.movimientos.filter(function (m) { return m.c === c && m.tipo === 'gasto' && m.fecha >= desde && m.fecha <= hasta; });
+    var ult = l[l.length - 1];
+    return '<button class="tile" style="--c:' + col(c) + '" data-ir="' + c + '"><div class="n">' + NOMBRES[c] + '</div>' +
+      '<div class="v">' + eur(suma(l), 0) + '</div><div class="s">' + (ult ? 'Último: ' + eur(ult.importe) + ' · ' + fecha(ult.fecha) : 'Nada desde ' + fecha(desde)) + '</div></button>';
+  }).join('');
+  h += '</div>';
+  // tabla mes a mes, desde el mes de inicio del contrato hasta su fin (o hasta hoy si no tiene fin)
+  var ini = (desde || S.data.hoy).slice(0, 7), fin = (cv && cv.fin ? cv.fin : S.data.hoy).slice(0, 7);
+  if (!desde) { var y = Number(S.data.hoy.slice(0, 4)) - 1; ini = y + S.data.hoy.slice(4, 7); }
+  var meses = [];
+  for (var ym = ini; ym <= fin && meses.length < 36; ) {
+    meses.push(ym);
+    var yy = Number(ym.slice(0, 4)), mm = Number(ym.slice(5, 7)) + 1;
+    if (mm > 12) { mm = 1; yy++; }
+    ym = yy + '-' + ('0' + mm).slice(-2);
+  }
+  var varios = meses.length && meses[0].slice(0, 4) !== meses[meses.length - 1].slice(0, 4);
+  h += '<details style="margin-top:10px"><summary>Ver como tabla</summary><div style="overflow-x:auto"><table><tr><th></th>' +
+    meses.map(function (ym) { var n = MESES[Number(ym.slice(5, 7)) - 1]; return '<th class="num">' + n + (varios && (ym === meses[0] || ym.slice(5) === '01') ? ' ' + ym.slice(2, 4) : '') + '</th>'; }).join('') + '<th class="num">Total</th></tr>' +
+    lista.map(function (c) {
+      var tot = 0;
+      return '<tr><td>' + NOMBRES[c] + '</td>' + meses.map(function (ym) {
+        var v = S.data.movimientos.filter(function (m) { return m.c === c && m.tipo === 'gasto' && m.fecha.slice(0, 7) === ym && m.fecha >= desde && m.fecha <= hasta; })
+          .reduce(function (a, m) { return a + m.importe; }, 0);
+        tot += v;
+        return '<td class="num">' + (v ? num(v, 0) : '–') + '</td>';
+      }).join('') + '<td class="num"><b>' + num(tot, 0) + '</b></td></tr>';
+    }).join('') + '</table></div></details>';
+  return h + '</details>';
+}
+function inicioPropietario() {
+  var ing = del(Y(), function (m) { return m.tipo === 'ingreso'; });
+  var gas = del(Y(), function (m) { return m.tipo === 'gasto'; });
+  var bal = suma(ing) - suma(gas);
+  var interes = suma(del(Y(), function (m) { return m.c === 'hipoteca'; }).map(function (m) { return { importe: m.intereses || 0 }; }));
+  var h = '<div class="kpis">' +
+    kpi('Cobrado ' + YL(), eur(suma(ing)), ing.length ? ing.length + ' pagos recibidos' : 'Regístralos en «Cobros del alquiler»') +
+    (S.data.cuenta ? kpi('Inquilinos: saldo hoy', saldoCorto(S.data.cuenta.saldo), '') : '') +
+    kpi('Gastos ' + YL(), eur(suma(gas)), gas.length + ' apuntes') +
+    kpi('Balance ' + YL(), '<span class="' + (bal >= 0 ? 'pos' : 'neg') + '">' + (bal >= 0 ? '+' : '') + eur(bal) + '</span>',
+      suma(ing) ? 'Rentabilidad sobre lo cobrado: ' + num(bal / suma(ing) * 100, 0) + ' %' : '') +
+    (interes ? kpi('Intereses de la hipoteca', eur(interes), 'Lo que suele desgravar en la renta del alquiler') : '') +
+    '</div>';
+  h = bloqueCuenta() + h;
+  h += '<h2 style="font-size:16px">Gastos</h2>' + tiles(gastosConDatos());
+  h += bloqueDocs();
+  return h;
+}
+
+/* ---------- documentos por confirmar ---------- */
+/* ---------- avisos de cosas raras (solo propietario) ---------- */
+function diasEntre(a, b) { return Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5); }
+function mediana(l) { var o = l.slice().sort(function (a, b) { return a - b; }), n = o.length; return n ? (n % 2 ? o[(n - 1) / 2] : (o[n / 2 - 1] + o[n / 2]) / 2) : 0; }
+function ocultos() { try { return JSON.parse(localStorage.getItem('piso-avisos-ocultos') || '{}'); } catch (e) { return {}; } }
+function calcularAvisos() {
+  var hoy = S.data.hoy, res = [];
+  var porC = {};
+  S.data.movimientos.forEach(function (m) {
+    if (m.origen === 'factura' && m.tipo === 'gasto' && m.importe > 0 && ['luz', 'agua', 'gas'].indexOf(m.c) >= 0) (porC[m.c] = porC[m.c] || []).push(m);
+  });
+  Object.keys(porC).forEach(function (c) {
+    var l = porC[c].sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; }), u = l[l.length - 1], nom = NOMBRES[c].toLowerCase();
+    // 1) no ha llegado la factura
+    if (l.length >= 2) {
+      var saltos = [];
+      for (var i = 1; i < l.length; i++) { var d = diasEntre(l[i - 1].fecha, l[i].fecha); if (d > 10) saltos.push(d); }
+      var cada = Math.round(mediana(saltos)), van = diasEntre(u.fecha, hoy);
+      if (cada && van > cada + 20) res.push({ k: 'falta-' + c + '-' + u.fecha, icono: '📭', txt: 'No ha llegado la factura de ' + nom + '. La última es del ' + fecha(u.fecha) + ' y suelen llegar cada ' + cada + ' días (van ' + van + '). Mira si la compañía la ha enviado o si se ha quedado sin leer.' });
+    }
+    // 2) importe muy distinto de lo habitual (por día, para comparar facturas de distinto periodo)
+    var porDia = function (m) { var d = m.periodo && m.periodo.desde && m.periodo.hasta ? diasEntre(m.periodo.desde, m.periodo.hasta) + 1 : 0; return d > 0 ? m.importe / d : null; };
+    if (l.length >= 4 && diasEntre(u.fecha, hoy) <= 90) {
+      var prev = l.slice(0, -1).map(porDia).filter(function (x) { return x != null; }), ud = porDia(u);
+      var ref = mediana(prev), usaDia = ud != null && prev.length >= 3;
+      if (!usaDia) { ref = mediana(l.slice(0, -1).map(function (m) { return m.importe; })); ud = u.importe; }
+      var r = ref > 0 ? ud / ref : 1;
+      if (r >= 1.6) res.push({ k: 'alta-' + u.id, icono: '📈', txt: 'La última factura de ' + nom + ' (' + eur(u.importe) + ', del ' + fecha(u.fecha) + ') es ' + (r >= 1.95 ? Math.round(r * 10) / 10 + ' veces' : 'un ' + Math.round((r - 1) * 100) + ' % más alta que') + ' lo habitual' + (usaDia ? ' por día' : '') + '. Revisa el consumo o si hay algún error.' , ver: u.pdf ? u.id : null });
+      else if (r <= 0.45) res.push({ k: 'baja-' + u.id, icono: '📉', txt: 'La última factura de ' + nom + ' (' + eur(u.importe) + ', del ' + fecha(u.fecha) + ') es mucho más baja de lo habitual' + (usaDia ? ' por día' : '') + '. Puede ser una lectura estimada o un abono: luego suele venir un ajuste.', ver: u.pdf ? u.id : null });
+    }
+    // 3) lectura estimada
+    if (u.lectura === 'estimada' && diasEntre(u.fecha, hoy) <= 120) res.push({ k: 'est-' + u.id, icono: '≈', txt: 'La última factura de ' + nom + ' (' + fecha(u.fecha) + ') es con lectura estimada: la siguiente puede venir con un ajuste. Si quieres evitarlo, da la lectura del contador a la compañía.', ver: u.pdf ? u.id : null });
+  });
+  // 4) renta atrasada y recibos pendientes hace mucho
+  var cu = S.data.cuenta, mesHoy = hoy.slice(0, 7);
+  if (cu) {
+    var atras = cu.items.filter(function (x) { return x.tipo === 'renta' && !x.pagado && x.mes < mesHoy; });
+    if (atras.length) res.push({ k: 'renta-' + atras.map(function (x) { return x.mes; }).join(','), icono: '⏰', txt: (atras.length === 1 ? 'La renta de ' + MESES_L[Number(atras[0].mes.slice(5, 7)) - 1] + ' está sin cobrar.' : 'Hay ' + atras.length + ' meses de renta sin cobrar: ' + atras.map(function (x) { return MESES_L[Number(x.mes.slice(5, 7)) - 1]; }).join(', ') + '.') + ' Si ya te la han pagado, regístralo en «Registrar un cobro».' });
+    var viejos = cu.items.filter(function (x) { return x.tipo === 'recibo' && !x.pagado && !x.aFavor && x.importe > 0 && diasEntre(x.fecha, hoy) > 45; });
+    if (viejos.length) res.push({ k: 'recibos-' + viejos.map(function (x) { return x.ref; }).join(','), icono: '⏰', txt: (viejos.length === 1 ? 'Hay un recibo' : 'Hay ' + viejos.length + ' recibos') + ' de suministros pendientes desde hace más de 45 días (' + viejos.map(function (x) { return NOMBRES[x.c].toLowerCase() + ' ' + eur(x.importe); }).join(', ') + ').' });
+  }
+  // 5) el contrato se acaba pronto
+  var cv = S.data.contratoVigor;
+  if (cv && cv.fin) { var q = diasEntre(hoy, cv.fin); if (q >= 0 && q <= 60) res.push({ k: 'fin-' + cv.fin, icono: '📅', txt: 'El contrato termina el ' + fecha(cv.fin) + ' (dentro de ' + q + ' días). Piensa en la renovación, la última lectura de contadores y la fianza.' }); }
+  var oc = ocultos();
+  return res.filter(function (a) { return !oc[a.k]; });
+}
+function bloqueAvisos() {
+  if (S.data.rol !== 'propietario' || S.vista) return '';
+  var av = calcularAvisos();
+  if (!av.length) return '';
+  return '<div class="card" style="border-left:4px solid var(--luz)"><h2>Avisos (' + av.length + ')</h2>' + av.map(function (a) {
+    return '<div class="av"><span class="av-i">' + a.icono + '</span>' +
+      '<span class="av-t">' + esc(a.txt) + '</span><span class="av-b">' +
+      (a.ver ? '<button class="btn" data-factura="' + esc(a.ver) + '">Ver factura</button>' : '') +
+      '<button class="btn" data-ocultar-aviso="' + esc(a.k) + '" title="No volver a mostrar este aviso">Entendido</button></span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- facturas que se confirmaron solas (últimos 30 días) ---------- */
+function autoVistas() { try { return JSON.parse(localStorage.getItem('piso-auto-vistas') || '{}'); } catch (e) { return {}; } }
+function listaAuto() {
+  var v = autoVistas(), hoy = S.data.hoy;
+  return S.data.movimientos.filter(function (m) { return m.auto && m.autoEl && diasEntre(m.autoEl, hoy) <= 30 && !v[m.id]; })
+    .sort(function (a, b) { return a.autoEl < b.autoEl ? 1 : -1; });
+}
+function bloqueAuto() {
+  if (S.data.rol !== 'propietario' || S.vista) return '';
+  var l = listaAuto();
+  if (!l.length) return '';
+  return '<div class="card" style="border-left:4px solid var(--good)"><h2>Confirmadas automáticamente (' + l.length + ')</h2>' +
+    '<p class="sub">Eran facturas claras: ya están renombradas, guardadas en su carpeta, apuntadas y copiadas a tu Drive. Si alguna está mal, pulsa «Deshacer» y volverá a «Documentos por confirmar».</p>' +
+    l.map(function (m) {
+      return '<div class="av"><span class="av-i">✓</span><span class="av-t"><b>' + esc(NOMBRES[m.c] || m.c) + '</b> · ' + eur(m.importe) + ' · ' + fecha(m.fecha) +
+        (m.periodo && m.periodo.desde ? '<span class="sub" style="display:block;margin:0">Periodo del ' + fecha(m.periodo.desde) + ' al ' + fecha(m.periodo.hasta) + (m.cobrar ? ' · se cobra a los inquilinos' : '') + '</span>' : '') + '</span>' +
+        '<span class="av-b">' + (m.pdf ? '<button class="btn" data-factura="' + esc(m.id) + '">Ver</button>' : '') +
+        '<button class="btn" data-deshacer="' + esc(m.id) + '">Deshacer</button></span></div>';
+    }).join('') +
+    '<div style="text-align:right;margin-top:8px"><button class="btn" data-auto-visto="' + esc(l.map(function (m) { return m.id; }).join(',')) + '">Entendido, ocultar</button></div></div>';
+}
+
+function bloqueConfirmar() {
+  var P = S.data.pendientes || [];
+  if (!P.length) return '';
+  var D = S.data;
+  return '<details class="card aviso" id="conf-det"' + (S.confAbierto ? ' open' : '') + '><summary style="color:var(--ink);font-size:16px;font-weight:600">Documentos por confirmar (' + P.length + ')<span class="sub" style="font-weight:400;font-size:13px"> · pulsa para revisarlos</span></summary><p class="sub" style="margin-top:8px">Claude ha leído estos documentos. Revisa qué son y pulsa «Confirmar»: se renombra el archivo, se guarda en su carpeta de Drive y, si es un gasto, se apunta.</p>' +
+    P.map(function (x) {
+      var f0 = x.facturas[0] || {}, unica = x.facturas.length <= 1;
+      var c = f0.c || '', carpeta = x.carpeta || (x.facturas.length ? 'facturas' : '');
+      var cobrar = x.cobrar === true || x.cobrar === false ? x.cobrar : D.pagaInquilino.indexOf(c) >= 0;
+      var renta = x.renta || f0.renta || (c ? D.rentaPorGasto[c] : '');
+      var sel = function (name, opts, v) { return '<select name="' + name + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+      var esGasto = carpeta === 'facturas';
+      return '<div class="conf" data-form="conf" data-pdf="' + esc(x.pdfId) + '" data-unica="' + (unica ? 1 : 0) + '" style="border-top:1px solid var(--ring);padding-top:10px;margin-top:10px">' +
+        '<div class="fl" style="border:0;padding:0"><b>' + esc(x.que || x.archivo || 'Documento') + '</b><span class="num"><button class="btn" data-pend="' + esc(x.pdfId) + '">Ver PDF</button></span></div>' +
+        (x.repetida ? '<p class="sub neg" style="margin:2px 0">Esta factura ya la tienes en el dashboard: es repetida. Si la confirmas como «Anuladas», no se apunta dos veces.</p>' : '') +
+        (x.revisar ? '<p class="sub" style="margin:2px 0">Claude no lo ve claro: ' + esc(x.motivo || '') + '. Dime tú qué es.</p>' : '') +
+        (x.facturas.length > 1 ? '<p class="sub" style="margin:2px 0">Trae ' + x.facturas.length + ' recibos: ' + x.facturas.map(function (f) { return esc((NOMBRES[f.c] || f.c) + ' ' + eur(f.importe) + ' ' + fecha(f.fecha)); }).join(' · ') + '</p>' : '') +
+        '<p class="sub" style="margin:2px 0">Archivo: ' + esc(x.archivo) + '</p>' +
+        '<div class="form">' +
+        '<label>Qué es<input name="que" maxlength="200" value="' + esc(x.que) + '"></label>' +
+        '<label>Nombre del archivo<input name="nombre" maxlength="120" value="' + esc(x.nombre) + '"></label>' +
+        '<label>Dónde se guarda' + sel('carpeta', [['', 'Elige…']].concat(Object.keys(D.carpetasDoc).map(function (k) { return [k, k === 'facturas' ? 'Es un gasto (Facturas)' : D.carpetasDoc[k]]; })), carpeta) + '</label>' +
+        '<label class="conf-gasto"' + (esGasto ? '' : ' style="display:none"') + '>Gasto' + sel('c', [['', 'Elige…']].concat(ORDEN.map(function (o) { return [o, NOMBRES[o]]; })), c) + '</label>' +
+        (unica ? '<label class="conf-gasto"' + (esGasto ? '' : ' style="display:none"') + '>Importe €<input name="importe" type="number" step="0.01" inputmode="decimal" value="' + (f0.importe || '') + '"></label>' +
+          '<label class="conf-gasto"' + (esGasto ? '' : ' style="display:none"') + '>Fecha<input name="fecha" type="date" value="' + esc(f0.fecha || '') + '"></label>' : '') +
+        '<label class="conf-gasto"' + (esGasto ? '' : ' style="display:none"') + '>Para la renta' + sel('renta', D.apartadosRenta.map(function (a) { return [a[0], a[1]]; }), renta) + '</label>' +
+        '<label class="conf-gasto" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)' + (esGasto ? '' : ';display:none') + '"><input type="checkbox" name="cobrar"' + (cobrar ? ' checked' : '') + ' style="width:20px;height:20px">Se cobra a los inquilinos</label>' +
+        '</div><button class="btn primario" data-conf="1">Confirmar</button></div>';
+    }).join('') + '</details>';
+}
+function confirmar(t) {
+  var box = t.closest('[data-form="conf"]'), v = valores(box);
+  v.pdfId = box.dataset.pdf;
+  if (!v.carpeta) { alert('Elige dónde se guarda'); return; }
+  if (v.carpeta === 'facturas') {
+    if (!v.c) { alert('Elige qué gasto es'); return; }
+    if (box.dataset.unica === '1' && !(parseFloat(String(v.importe).replace(',', '.')) > 0)) { alert('Pon el importe'); return; }
+  }
+  if (v.carpeta === 'descartar' && !confirm('Se guardará en «Anuladas» y no se apuntará nada. ¿Seguir?')) return;
+  escribir('confirmarDocumento', [v], t);
+}
+
+var CAMPOS_FICHA = [['nombre', 'Nombre'], ['telefono', 'Teléfono', '', 'tel'], ['email', 'Email', '', 'email'], ['apellido1', 'Primer apellido'], ['apellido2', 'Segundo apellido'], ['dni', 'NIF'], ['direccion', 'Dirección completa', 'Calle, número, piso y puerta'],
+  ['municipio', 'Municipio'], ['cp', 'Código postal', '5 números', 'numeric'], ['familiar', 'Nombre completo de familiar / persona de contacto'],
+  ['parentesco', 'Parentesco o vínculo', 'Ej.: madre, hermano, amiga'], ['telFamiliar', 'Teléfono de familiar / persona de contacto', '', 'tel']];
+function bloqueFicha() {
+  var f = S.data.ficha;
+  if (!f) return '';
+  var falta = f.faltan && f.faltan.length, abierta = falta || S.fichaAbierta;
+  var h = '<div class="card' + (falta ? ' aviso' : '') + '"><h2>Tu ficha</h2>';
+  if (!abierta) h += '<p class="sub" style="margin:0 0 8px">' + esc(nombreCompleto(f)) + (f.telefono ? ' · ' + esc(f.telefono) : '') + (f.email ? ' · ' + esc(f.email) : '') + '</p>';
+  if (falta) h += '<p style="margin:0 0 8px"><b>Completa tus datos, por favor.</b> Solo los ve el propietario.</p>';
+  else h += '<p class="sub" style="margin:0 0 8px">Datos completos ✓' + (f.fichaFecha ? ' (última vez: ' + esc(f.fichaFecha) + ')' : '') + '. Solo los ve el propietario.</p>';
+  if (!abierta) return h + '<button class="btn" data-ficha="abrir">Ver o cambiar mis datos</button></div>';
+  h += '<div class="form" data-form="ficha">' + CAMPOS_FICHA.map(function (c) {
+    var vacio = !String(f[c[0]] || '').trim();
+    return '<label' + (vacio ? ' style="color:var(--neg)"' : '') + '>' + c[1] + (vacio ? ' *' : '') + '<input name="' + c[0] + '" maxlength="' + (c[0] === 'direccion' ? 200 : 80) + '"' +
+      (c[3] === 'tel' ? ' type="tel" inputmode="tel"' : c[3] === 'email' ? ' type="email" inputmode="email"' : c[3] === 'numeric' ? ' inputmode="numeric" pattern="[0-9]*"' : '') +
+      ' value="' + esc(f[c[0]] || '') + '" placeholder="' + esc(c[2] || '') + '"></label>';
+  }).join('') + '</div><button class="btn primario" data-ficha="guardar">Guardar mis datos</button>' +
+    (falta ? '' : ' <button class="btn" data-ficha="cerrar">Cerrar</button>') + '</div>';
+  return h;
+}
+function inicioInquilino() {
+  var vis = gastosConDatos(), ct = S.data.contrato;
+  var h = bloqueFicha() + (ct ? '<p class="sub" style="margin:0 0 10px">' + esc(ct.nombre) + ': del ' + fecha(ct.inicio) + (ct.fin ? ' al ' + fecha(ct.fin) : ' en adelante') + '</p>' : '') + bloqueCuenta() + bloqueCalendario();
+  return h;
+}
+// Inquilinos: facturas y consumos (cada gasto y el gráfico mes a mes), en su propio apartado del menú
+function pantallaConsumos() {
+  var vis = gastosConDatos();
+  return '<p class="sub">Toca un gasto para ver el detalle y descargar las facturas.</p>' +
+    tiles(vis.concat(S.data.movimientos.some(function (m) { return m.c === 'alquiler'; }) ? ['alquiler'] : [])) + graficoGastos();
+}
+
+/* ---------- calendario de suministros (periodos de consumo) ---------- */
+function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function fd(t) { var p = t.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+var MESES_CAL = 12; // el calendario va de julio a junio
+S.calOff = 0; // años hacia atrás desde el actual (se mueve con los botones)
+function ventana() {
+  var h = fd(S.data.hoy), y = h.getFullYear() - (h.getMonth() < 6 ? 1 : 0) - S.calOff;
+  return { ini: new Date(y, 6, 1), fin: new Date(y + 1, 6, 1) };
+}
+// Fines de contrato que se dibujan en el calendario: el propietario ve todos; el inquilino, el suyo.
+function finesCal() {
+  if (S.data.rol === 'inquilino') return S.data.contrato && S.data.contrato.fin ? [{ fin: S.data.contrato.fin, texto: 'Fin de vuestro contrato' }] : [];
+  return (S.data.finesContrato || []).map(function (c) { return { fin: c.fin, texto: 'Fin de contrato' + (c.inquilinos ? ' de ' + c.inquilinos : ' · ' + c.nombre) }; });
+}
+function primeraFecha() {
+  var p = null;
+  catsCalendario().forEach(function (c) { facturasPeriodo(c).forEach(function (m) { var d = fd(m.periodo.desde); if (!p || d < p) p = d; }); });
+  rentasCal().forEach(function (x) { var d = fd(x.mes + '-01'); if (!p || d < p) p = d; });
+  return p;
+}
+function estadoPagos() {
+  var r = {};
+  if (S.data.cuenta) S.data.cuenta.movimientos.forEach(function (x) { if (x.tipo === 'recibo' && x.ref) r[x.ref] = x.pagado; });
+  return r;
+}
+function rentasCal() {
+  return S.data.cuenta ? S.data.cuenta.items.filter(function (x) { return x.tipo === 'renta'; }) : [];
+}
+function finMes(ym) { var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)); return new Date(y, m, 0); }
+function filasCal() { return (rentasCal().length ? ['renta'] : []).concat(catsCalendario()); }
+function facturasPeriodo(c) {
+  // la limpieza no tiene periodo: cada día de limpieza es una marca en su fecha
+  if (c === 'limpieza') return S.data.movimientos.filter(function (m) { return m.c === c && m.tipo === 'gasto' && m.importe > 0 && m.fecha; })
+    .map(function (m) { var x = Object.assign({}, m); x.periodo = { desde: m.fecha, hasta: m.fecha }; x.puntual = true; return x; })
+    .sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
+  return S.data.movimientos.filter(function (m) { return m.c === c && m.tipo === 'gasto' && m.periodo && m.periodo.desde && m.periodo.hasta; })
+    .sort(function (a, b) { return a.periodo.hasta < b.periodo.hasta ? -1 : 1; });
+}
+function catsCalendario() {
+  var paga = S.data.cuenta ? S.data.cuenta.pagaInquilino : ['luz', 'agua', 'gas'];
+  return ORDEN.filter(function (c) { return paga.indexOf(c) >= 0 && S.data.gastosVisibles.indexOf(c) >= 0 && facturasPeriodo(c).length; });
+}
+function bloqueCalendario() {
+  var cats = filasCal();
+  if (!cats.length) return '';
+  var est = estadoPagos(), hayCuenta = true;
+  var filas = cats.map(function (c) {
+    var fact, pag = null;
+    if (c === 'renta') {
+      var rl = rentasCal(); fact = ymd(finMes(rl[rl.length - 1].mes));
+      for (var j = 0; j < rl.length; j++) { if (!rl[j].pagado) break; pag = ymd(finMes(rl[j].mes)); }
+    } else {
+      var l = facturasPeriodo(c); fact = l[l.length - 1].periodo.hasta;
+      for (var i = 0; i < l.length; i++) { if (est[l[i].id] === false) break; pag = l[i].periodo.hasta; }
+    }
+    return '<tr><td><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:' + col(c) + '"></span>' + (c === 'renta' ? 'Renta' : NOMBRES[c]) +
+      '</td><td class="num">' + fecha(fact) + '</td>' + (hayCuenta ? '<td class="num">' + (pag ? fecha(pag) : '–') + '</td>' : '') + '</tr>';
+  }).join('');
+  var v = ventana(), ult = new Date(v.fin.getFullYear(), v.fin.getMonth() - 1, 1), pri = primeraFecha();
+  var rango = MESES[v.ini.getMonth()] + ' ' + v.ini.getFullYear() + ' – ' + MESES[ult.getMonth()] + ' ' + ult.getFullYear();
+  return '<div class="card"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between"><h2 style="margin:0">Calendario de ' + (cats[0] === 'renta' ? 'renta y suministros' : 'suministros') + ' · ' + rango + '</h2>' +
+    '<div class="chips"><button class="chip" data-cal-mov="1"' + (pri && pri >= v.ini ? ' disabled style="opacity:.4"' : '') + ' aria-label="Año anterior">' + (esMovil() ? '◀' : '◀ Anterior') + '</button>' +
+    '<button class="chip' + (S.calOff ? '' : ' on') + '" data-cal-mov="hoy">Este año</button>' +
+    '<button class="chip" data-cal-mov="-1"' + (S.calOff > -1 || finesCal().some(function (f) { return fd(f.fin) >= v.fin; }) ? '' : ' disabled style="opacity:.4"') + ' aria-label="Año siguiente">' + (esMovil() ? '▶' : 'Siguiente ▶') + '</button></div></div>' +
+    '<p class="sub" style="margin-top:6px">' + (cats[0] === 'renta' ? 'La renta, una barra por mes. ' : '') + 'Cada factura ocupa su periodo de consumo' + (cats.indexOf('limpieza') >= 0 ? '; cada limpieza es una marca en su día' : '') + '. Color fuerte: pagado; clarito: pendiente. La línea discontinua es hoy' + (finesCal().length ? '; la roja, el fin de un contrato' : '') + '.</p>' +
+    '<div class="chart" data-chart="calendario"></div>' +
+    (hayCuenta ? '<div class="legend"><span>' + cats.map(function (c) { return '<i style="background:' + col(c) + ';margin-right:2px"></i>'; }).join('') +
+      '&nbsp;' + (S.data.rol === 'inquilino' ? 'Pagado' : 'Cobrado') + '</span><span>' + cats.map(function (c) { return '<i style="background:' + col(c) + ';opacity:.25;margin-right:2px"></i>'; }).join('') + '&nbsp;' + (S.data.rol === 'inquilino' ? 'Pendiente de pagar' : 'Sin cobrar') + ' (mismo color, clarito)</span></div>' : '') +
+    '<table style="margin-top:10px"><tr><th>Concepto</th><th class="num">Hasta</th>' + (hayCuenta ? '<th class="num">' + (S.data.rol === 'inquilino' ? 'Pagado hasta' : 'Cobrado hasta') + '</th>' : '') + '</tr>' + filas + '</table></div>';
+}
+function calendario(el) {
+  var cats = filasCal(), v = ventana(), est = estadoPagos(), hayCuenta = true;
+  var fines = finesCal().filter(function (f) { var d = fd(f.fin); return d >= v.ini && d < v.fin; });
+  var W = el.clientWidth || 600, padL = 64, padR = 8, padT = 22, rowH = 30, barH = 16, H0 = padT + cats.length * rowH + 4, H = H0 + fines.length * 16;
+  var estrecho = (W - padL - padR) / MESES_CAL < 34;
+  var span = v.fin - v.ini;
+  var X = function (d) { return padL + (Math.max(v.ini, Math.min(v.fin, d)) - v.ini) / span * (W - padL - padR); };
+  var svg = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Periodos de consumo facturados">', items = [];
+  for (var i = 0; i <= MESES_CAL; i++) {
+    var d = new Date(v.ini.getFullYear(), v.ini.getMonth() + i, 1), x = X(d);
+    svg += '<line x1="' + x + '" x2="' + x + '" y1="' + (padT - 4) + '" y2="' + (H0 - 2) + '" stroke="var(--grid)"/>';
+    if (i < MESES_CAL) svg += '<text x="' + ((x + X(new Date(v.ini.getFullYear(), v.ini.getMonth() + i + 1, 1))) / 2) + '" y="12" text-anchor="middle">' +
+      (estrecho ? MESES[d.getMonth()].charAt(0).toUpperCase() : MESES[d.getMonth()] + (d.getMonth() === 0 || i === 0 ? ' ' + String(d.getFullYear()).slice(2) : '')) + '</text>';
+  }
+  cats.forEach(function (c, r) {
+    var y = padT + r * rowH + (rowH - barH) / 2;
+    svg += '<text x="0" y="' + (y + barH / 2 + 4) + '" style="fill:var(--ink)">' + (c === 'renta' ? 'Renta' : NOMBRES[c]) + '</text>';
+    var lista = c === 'renta' ? rentasCal().map(function (x) { return { renta: true, c: 'renta', mes: x.mes, importe: x.importe, pagado: x.pagado, periodo: { desde: x.mes + '-01', hasta: ymd(finMes(x.mes)) } }; }) : facturasPeriodo(c);
+    lista.forEach(function (m) {
+      var d1 = fd(m.periodo.desde), d2 = fd(m.periodo.hasta); d2 = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate() + 1);
+      if (d2 <= v.ini || d1 >= v.fin) return;
+      var x1 = X(d1) + 1, x2 = X(d2) - 1, w = Math.max(3, x2 - x1);
+      if (m.puntual) { w = 8; x1 = (X(d1) + X(d2)) / 2 - 4; } // limpieza: una marca por día
+      var pend = m.renta ? !m.pagado : est[m.id] === false; // clarito solo si está en la cuenta y sin pagar
+      items.push(m);
+      svg += '<rect data-cal="' + (items.length - 1) + '" x="' + x1 + '" y="' + y + '" width="' + w + '" height="' + barH + '" rx="4" fill="' + col(c) + '"' +
+        (pend ? ' fill-opacity="0.22"' : '') + ' style="cursor:pointer"/>';
+    });
+  });
+  var hoy = fd(S.data.hoy);
+  if (hoy >= v.ini && hoy < v.fin) {
+    var xh = X(hoy);
+    svg += '<line x1="' + xh + '" x2="' + xh + '" y1="' + (padT - 4) + '" y2="' + (H0 - 2) + '" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/>';
+  }
+  fines.forEach(function (f, n) {
+    var df = fd(f.fin), xf = X(new Date(df.getFullYear(), df.getMonth(), df.getDate() + 1)), yt = H0 + 11 + n * 16;
+    var txt = f.texto + ' · ' + fecha(f.fin), derecha = xf > W / 2;
+    svg += '<g><title>' + esc(txt) + '</title><line x1="' + xf + '" x2="' + xf + '" y1="' + (padT - 4) + '" y2="' + (yt - 9) + '" stroke="var(--neg)" stroke-width="2"/>' +
+      '<text x="' + (derecha ? xf - 4 : xf + 4) + '" y="' + yt + '" text-anchor="' + (derecha ? 'end' : 'start') + '" style="fill:var(--neg);font-weight:600">' + esc(txt) + '</text></g>';
+  });
+  el.innerHTML = svg + '</svg>';
+  var tip = document.getElementById('tip');
+  el.querySelectorAll('rect[data-cal]').forEach(function (rc) {
+    var show = function (ev) {
+      var m = items[Number(rc.dataset.cal)], st = est[m.id], inq = S.data.rol === 'inquilino';
+      if (m.renta) {
+        var mm = Number(m.mes.slice(5, 7)) - 1;
+        tip.innerHTML = '<b>Renta de ' + MESES_L[mm] + ' ' + m.mes.slice(0, 4) + '</b>' +
+          '<div class="r"><span>Importe</span><span>' + eur(m.importe) + '</span></div>' +
+          '<div class="r"><span>Estado</span><span>' + (m.pagado ? (inq ? 'Pagada ✓' : 'Cobrada ✓') : (inq ? 'Pendiente de pagar' : 'Sin cobrar')) + '</span></div>';
+      } else tip.innerHTML = '<b>' + NOMBRES[m.c] + ': ' + (m.puntual ? fecha(m.fecha) : fecha(m.periodo.desde) + ' – ' + fecha(m.periodo.hasta)) + '</b>' +
+        (m.puntual && m.concepto ? '<div class="r"><span>Concepto</span><span>' + esc(m.concepto) + '</span></div>' : '') +
+        '<div class="r"><span>Importe</span><span>' + eur(m.importe) + '</span></div>' +
+        (m.puntual ? '' : '<div class="r"><span>Fecha de la factura</span><span>' + fecha(m.fecha) + '</span></div>') +
+        (m.consumo ? '<div class="r"><span>Consumo</span><span>' + num(m.consumo, 0) + ' ' + (m.unidad || (m.c === 'luz' ? 'kWh' : 'm³')) + (m.lectura === 'estimada' ? ' (≈ estimada)' : '') + '</span></div>' : '') +
+        '<div class="r"><span>Estado</span><span>' + (st === true ? (inq ? 'Pagado ✓' : 'Cobrado ✓') : st === false ? (inq ? 'Pendiente de pagar' : 'Sin cobrar') : (inq ? 'Pagado ✓' : 'Fuera de la cuenta: no se cobra o ya estaba saldado')) + '</span></div>' +
+        (m.pdf ? '<div style="margin-top:6px;color:var(--ink2)">Pulsa para ver la factura</div>' : '');
+      tip.style.display = 'block';
+      var tx = ev.pageX + 12;
+      if (tx + tip.offsetWidth > window.scrollX + document.documentElement.clientWidth - 8) tx = ev.pageX - tip.offsetWidth - 12;
+      tx = Math.max(window.scrollX + 8, tx);
+      tip.style.left = tx + 'px'; tip.style.top = (ev.pageY + 12) + 'px';
+    };
+    rc.addEventListener('mousemove', show);
+    rc.addEventListener('click', function (ev) {
+      var m = items[Number(rc.dataset.cal)];
+      if (m.pdf) { tip.style.display = 'none'; abrir('factura', m.id, null); } else show(ev);
+    });
+    rc.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
+  });
+}
+
+/* ---------- cuenta con los inquilinos ---------- */
+function saldoCorto(x) {
+  if (x > 0.004) return '<span class="neg">' + eur(x) + ' pendiente</span>';
+  if (x < -0.004) return '<span class="ok">' + eur(-x) + ' a favor</span>';
+  return '<span class="ok">Al día</span>';
+}
+function saldoLargo(x) {
+  var prop = S.data.rol === 'propietario';
+  if (x > 0.004) return '<div class="saldo neg">' + (prop ? 'Pendiente de cobrar: ' : 'Pendiente de pagar: ') + eur(x) + '</div>';
+  if (x < -0.004) return '<div class="saldo ok">Pagado de más: ' + eur(-x) + '</div><p class="sub" style="margin:0">Se descuenta de lo siguiente que ' + (prop ? 'tengan' : 'tengáis') + ' que pagar.</p>';
+  return '<div class="saldo ok">Al día ✓</div>';
+}
+function bloqueCuenta() {
+  var c = S.data.cuenta, prop = S.data.rol === 'propietario';
+  if (!c) return prop ? '<div class="card"><h2>Cobros del alquiler</h2><p class="sub">Indica la renta y los meses que se cobran para llevar la cuenta con los inquilinos.</p><button class="btn primario" data-ir="rentames">Configurar</button></div>' : '';
+  var mesAct = c.meses[c.meses.length - 1];
+  return '<div class="card"><h2>' + (prop ? 'Cobros del alquiler' : 'Vuestra cuenta') + '</h2>' + saldoLargo(c.saldo) +
+    (mesAct ? '<p class="sub" style="margin:6px 0 12px">Este mes: ' + eur(mesAct.debe) + ' (renta ' + eur(mesAct.renta) + ' + recibos ' + eur(mesAct.suministros) +
+      (mesAct.ajustes ? ' + ajustes ' + eur(mesAct.ajustes) : '') + ') · pagado ' + eur(mesAct.cobrado) + '</p>' : '') +
+    listaPendientes(c, prop) +
+    '<button class="btn' + (prop ? ' primario' : '') + '" data-ir="cobros">' + (prop ? 'Registrar un cobro o ver la cuenta' : 'Ver el detalle mes a mes') + '</button></div>';
+}
+function importeItem(x) { return x.importe < 0 ? '<span class="ok">− ' + eur(-x.importe) + '</span>' : eur(x.importe); }
+function listaPendientes(c, prop) {
+  var pend = c.items.filter(function (x) { return !x.pagado; });
+  if (!pend.length) return '';
+  return '<details style="margin:0 0 12px"' + (pend.length <= 6 ? ' open' : '') + '><summary style="color:var(--ink)">' + (prop ? 'Conceptos pendientes' : 'Conceptos pendientes de pagar') + ' (' + pend.length + ')</summary>' +
+    '<div style="margin-top:4px">' + pend.map(function (x) { return '<div class="fl"><span>' + esc(etiquetaItem(x)) + '</span><span class="num">' + importeItem(x) + '</span></div>'; }).join('') + '</div>' +
+    (pend.some(function (x) { return x.importe < 0; }) ? '<p class="sub" style="margin:4px 0 0">Lo que está en verde con «−» lo ' + (prop ? 'pagaron ellos: se lo descuentas o se lo devuelves' : 'pagasteis vosotros: se os descuenta o se os devuelve') + ' al hacer cuentas.</p>' : '') + '</details>';
+}
+// parte: '' = todo (PC e inquilinos) · 'inicio' = móvil, sin formularios ni lista · 'lista' = solo «Cobros, recibos y ajustes»
+function pantallaCobros(parte) {
+  var c = S.data.cuenta, prop = S.data.rol === 'propietario', arriba = parte !== 'lista';
+  var h = prop && arriba ? bloqueAvisos() + bloqueConfirmar() + bloqueAuto() : '';
+  if (c && arriba) h += '<div class="card">' + saldoLargo(c.saldo) + '</div>';
+  if (arriba) h += bloqueCalendario();
+  // propietario en PC: registrar un pago y apuntar un gasto, justo encima de «Pagos, recibos y ajustes»
+  if (prop && !parte) h += formCobro() + formGasto('limpieza');
+  var mesAmes = '';
+  if (c && (!prop || parte !== 'inicio')) {
+    var filas = c.meses.filter(function (r) { return anioDe(r.mes + '-01', true) === Y(); });
+    mesAmes = '<div class="card"><h2>Mes a mes · ' + YL() + '</h2><p class="sub">Lo que corresponde pagar cada mes (renta y recibos de ' + c.pagaInquilino.map(function (x) { return NOMBRES[x].toLowerCase(); }).join(', ') +
+      '), lo pagado y el saldo acumulado. El saldo pasa al mes siguiente.</p><div style="overflow-x:auto"><table><tr><th>Mes</th><th class="num">Renta</th><th class="num">Recibos</th><th class="num hide-sm">Ajustes</th><th class="num">Pagado</th><th class="num">Saldo</th></tr>' +
+      (filas.length ? filas.map(function (r) {
+        return '<tr><td>' + MESES[Number(r.mes.slice(5, 7)) - 1] + '</td><td class="num">' + (r.renta ? eur(r.renta) : '<span class="tag">no se cobra</span>') + '</td><td class="num">' + eur(r.suministros) +
+          '</td><td class="num hide-sm">' + (r.ajustes ? eur(r.ajustes) : '–') + '</td><td class="num">' + eur(r.cobrado) + '</td><td class="num">' + saldoCorto(r.saldo) + '</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="vacio">Nada en ' + YL() + '</td></tr>') + '</table></div></div>';
+    if (!prop) h += mesAmes;
+    // Cada pago sale con la fecha en que lo recibiste y, debajo, el desglose de lo que paga.
+    // Lo que ya está dentro de un pago no se repite como línea suelta.
+    var enPago = {};
+    c.movimientos.forEach(function (m) { if (m.tipo === 'cobro') (m.refs || []).forEach(function (r) { enPago[r] = true; }); });
+    var movs = c.movimientos.filter(function (m) {
+      if (anioDe(m.fecha, true) !== Y()) return false;
+      if (m.tipo === 'recibo' && enPago[m.ref]) return false;
+      if (m.tipo === 'ajuste' && enPago['aj-' + m.id]) return false;
+      return true;
+    }).reverse();
+    var lapiz = function (k) { return prop && k ? '<button class="btn lapiz" data-editar="' + esc(k) + '" title="Modificar o eliminar" aria-label="Modificar o eliminar">✏️</button>' : ''; };
+    var edicion = function (k, html) { return prop && S.editMov && S.editMov === k ? '<tr class="editando"><td colspan="4">' + html + '</td></tr>' : ''; };
+    h += (prop ? '<details class="card" id="cobros-det"' + (S.cobrosAbierto || S.editMov || parte === 'lista' ? ' open' : '') + '><summary style="font-size:16px;font-weight:600;color:var(--ink)">Cobros, recibos y ajustes · ' + YL() + '</summary><p class="sub" style="margin-top:8px">Cada cobro aparece con la fecha en que lo recibiste y, debajo, lo que paga. Con 🧾 sacas su justificante en PDF.</p>'
+      : '<div class="card"><h2>Pagos, recibos y ajustes · ' + YL() + '</h2><p class="sub">Cada pago aparece con la fecha en que se recibió y, debajo, lo que paga. Con 🧾 descargas su justificante en PDF.</p>') + '<table><tr><th>Fecha</th><th>Qué</th><th class="num">Importe</th><th></th></tr>' +
+      (movs.length ? movs.map(function (m) {
+        if (m.tipo === 'cobro') {
+          var its = (m.refs || []).map(function (r) { return c.items.filter(function (x) { return x.ref === r; })[0]; }).filter(Boolean);
+          var suma = its.reduce(function (t, x) { return t + x.importe; }, 0), dif = Math.round((m.importe - suma) * 100) / 100;
+          var fila = '<tr class="pago"><td><b>' + fecha(m.fecha) + '</b></td><td><b>' + (prop ? 'Cobro recibido' : 'Pago recibido') + '</b> · ' + esc(m.concepto) + (m.nota ? '<div class="sub" style="margin:0">' + esc(m.nota) + '</div>' : '') + '</td>' +
+            '<td class="num ok"><b>' + eur(m.importe) + '</b></td><td class="num" style="white-space:nowrap">' + (m.guardando ? '' : '<button class="btn lapiz" data-justificante="' + esc(m.id) + '" title="Justificante en PDF" aria-label="Justificante en PDF">🧾</button>') + lapiz(claveMov(m)) + '</td></tr>' + edicion(claveMov(m), formEditar(m));
+          its.forEach(function (x) {
+            var k = claveItem(x) ? 't|' + claveItem(x) : '';
+            fila += '<tr class="desglose"><td></td><td>↳ ' + esc(etiquetaItem(x)) + (x.corregida ? ' <span class="tag">cambiada</span>' : '') + '</td><td class="num">' + importeItem(x) + '</td><td class="num">' + lapiz(k) + '</td></tr>' + edicion(k, formEditarClave(k.slice(2)));
+          });
+          if (!its.length) fila += '<tr class="desglose"><td></td><td colspan="2" class="sub">↳ Sin desglose: se aplica a lo más antiguo pendiente</td><td></td></tr>';
+          else if (Math.abs(dif) > 0.004) fila += '<tr class="desglose"><td></td><td>↳ ' + (dif > 0 ? 'Pagado de más (queda a ' + (prop ? 'su' : 'vuestro') + ' favor)' : 'Falta por pagar de lo marcado') + '</td><td class="num">' + eur(Math.abs(dif)) + '</td><td></td></tr>';
+          return fila;
+        }
+        var que = m.tipo === 'ajuste' ? '<b>Ajuste</b> · ' + esc(m.concepto) : (m.importe < 0 ? 'Pagado por ' + (prop ? 'los inquilinos' : 'vosotros') + ' · ' + NOMBRES[m.c] : m.c === 'limpieza' ? 'Limpieza' : 'Recibo de ' + NOMBRES[m.c].toLowerCase()) + (m.nota ? ' · ' + esc(m.nota) : '');
+        var estado = m.tipo === 'recibo' ? ' <span class="tag">' + (m.pagado ? (m.importe < 0 ? 'descontado ✓' : 'pagado ✓') : 'pendiente') + '</span>' : '';
+        return '<tr><td>' + fecha(m.fecha) + '</td><td>' + que + estado + (m.nota && m.tipo !== 'recibo' ? '<div class="sub" style="margin:0">' + esc(m.nota) + '</div>' : '') + '</td><td class="num">' +
+          (m.importe < 0 ? '− ' : '+ ') + eur(Math.abs(m.importe)) + (m.tipo === 'ajuste' && m.importe < 0 ? ' (descuento)' : m.tipo === 'recibo' && m.importe < 0 ? ' (a ' + (prop ? 'su' : 'vuestro') + ' favor)' : '') + '</td><td class="num">' +
+          lapiz(claveMov(m)) + '</td></tr>' + edicion(claveMov(m), formEditar(m));
+      }).join('') : '<tr><td colspan="4" class="vacio">Nada en ' + YL() + '</td></tr>') + '</table>' + (prop ? '</details>' : '</div>');
+  }
+  if (prop && !parte) h += gastosContrato() + formRenta();
+  return h;
+}
+/* ---------- modificar o eliminar una línea de «Pagos, recibos y ajustes» ---------- */
+function claveMov(m) {
+  if (m.guardando) return '';
+  if (m.tipo === 'cobro' || m.tipo === 'ajuste') return m.id ? 'c:' + m.id : '';
+  if (m.origen === 'manual') return m.movId ? 'g:' + m.movId : '';
+  if (m.origen === 'factura') return 'f:' + m.ref;
+  return '';
+}
+function claveItem(x) {
+  if (x.tipo === 'renta') return 'r:' + x.mes;
+  if (x.tipo === 'ajuste') return 'c:' + String(x.ref).replace(/^aj-/, '');
+  var m = (S.data.cuenta.movimientos || []).filter(function (y) { return y.tipo === 'recibo' && y.ref === x.ref; })[0];
+  return m ? claveMov(m) : '';
+}
+function formEditarClave(k) {
+  if (k.indexOf('r:') === 0) {
+    var it = S.data.cuenta.items.filter(function (x) { return x.ref === 'renta-' + k.slice(2); })[0];
+    if (!it) return '';
+    return '<div class="edicion" style="background:var(--bg2,rgba(0,0,0,.03));border-radius:10px;padding:10px 12px"><b>Renta de ' + MESES_L[Number(it.mes.slice(5, 7)) - 1] + ' ' + it.mes.slice(0, 4) + '</b>' +
+      '<p class="sub" style="margin:2px 0 6px">Cambia solo este mes. Para cambiar la renta de ahora en adelante, usa «Renta y meses que se cobran».</p>' +
+      '<div class="form"><label>Renta de este mes €<input type="number" step="0.01" id="e-imp" value="' + it.importe + '"></label></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn primario" data-acc="editar-guardar">Guardar cambios</button>' +
+      '<button class="btn" data-acc="editar-cancelar">Cancelar</button>' +
+      (it.corregida ? '<button class="btn" data-acc="editar-restaurar">Volver a la renta normal</button>' : '') +
+      '<button class="btn" data-acc="editar-borrar" style="margin-left:auto;color:var(--neg)">Este mes no se cobra</button></div></div>';
+  }
+  var m = movPorClave(k);
+  return m ? formEditar(m) : '';
+}
+function movPorClave(k) {
+  k = String(k || '').replace(/^[pt]\|/, '');
+  return (S.data.cuenta ? S.data.cuenta.movimientos : []).filter(function (m) { return claveMov(m) === k; })[0];
+}
+function formEditar(m) {
+  var campo = function (l, html) { return '<label>' + l + html + '</label>'; };
+  var fechaI = campo('Fecha', '<input type="date" id="e-fecha" value="' + esc(m.fecha) + '">');
+  var botones = function (txtBorrar) {
+    return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn primario" data-acc="editar-guardar">Guardar cambios</button>' +
+      '<button class="btn" data-acc="editar-cancelar">Cancelar</button><button class="btn" data-acc="editar-borrar" style="margin-left:auto;color:var(--neg)">' + txtBorrar + '</button></div>';
+  };
+  var h = '<div class="edicion" style="background:var(--bg2,rgba(0,0,0,.03));border-radius:10px;padding:10px 12px">';
+  if (m.tipo === 'cobro') {
+    var c = S.data.cuenta, refs = m.refs || [];
+    var items = c.items.filter(function (x) { return !x.pagado || refs.indexOf(x.ref) >= 0; });
+    var formas = ['Efectivo', 'Transferencia', 'Bizum', 'Otro'];
+    if (formas.indexOf(m.concepto) < 0 && m.concepto) formas.unshift(m.concepto);
+    h += '<b>Modificar pago recibido</b><div class="form">' + fechaI +
+      campo('Forma de pago', '<select id="e-con">' + formas.map(function (f) { return '<option' + (f === m.concepto ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select>') +
+      campo('Importe recibido €', '<input type="number" step="0.01" id="e-imp" value="' + m.importe + '">') +
+      campo('Nota', '<input id="e-nota" maxlength="200" value="' + esc(m.nota) + '">') + '</div>' +
+      '<div class="sub" style="margin:0">Qué paga:</div>' +
+      (items.length ? '<div class="items">' + items.map(function (x) {
+        return '<label><input type="checkbox" class="e-it" value="' + esc(x.ref) + '"' + (refs.indexOf(x.ref) >= 0 ? ' checked' : '') + '><span>' + esc(etiquetaItem(x)) + '</span><span class="num">' + importeItem(x) + '</span></label>';
+      }).join('') + '</div>' : '<p class="sub">No hay nada pendiente.</p>') +
+      '<p class="sub" style="margin:4px 0 0">Aquí el importe no cambia solo al marcar: pon lo que te dieron de verdad.</p>' + botones('Eliminar pago');
+  } else if (m.tipo === 'ajuste') {
+    h += '<b>Modificar ajuste</b><div class="form">' + fechaI +
+      campo('Motivo', '<input id="e-con" maxlength="80" value="' + esc(m.concepto) + '">') +
+      campo('Importe € (negativo = descuento)', '<input type="number" step="0.01" id="e-imp" value="' + m.importe + '">') +
+      campo('Nota', '<input id="e-nota" maxlength="200" value="' + esc(m.nota) + '">') + '</div>' + botones('Eliminar ajuste');
+  } else if (m.origen === 'manual') {
+    h += '<b>Modificar gasto</b><div class="form">' +
+      campo('Gasto', '<select id="e-c">' + ORDEN.map(function (x) { return '<option value="' + x + '"' + (x === m.c ? ' selected' : '') + '>' + NOMBRES[x] + '</option>'; }).join('') + '</select>') + fechaI +
+      campo('Importe €', '<input type="number" step="0.01" id="e-imp" value="' + Math.abs(m.importe) + '">') +
+      campo('Concepto', '<input id="e-con" maxlength="120" value="' + esc(m.original || m.nota || '') + '">') + '</div>' +
+      '<label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);margin:4px 0"><input type="checkbox" id="e-favor"' + (m.importe < 0 ? ' checked' : '') + ' style="width:20px;height:20px">Lo pagaron los inquilinos (queda a su favor)</label>' +
+      botones('Eliminar gasto');
+  } else {
+    h += '<b>Corregir el recibo de ' + esc(NOMBRES[m.c].toLowerCase()) + '</b>' +
+      '<p class="sub" style="margin:2px 0 6px">Estos datos los leyó el robot de la factura. Si alguno está mal, corrígelo aquí. La factura no se toca: el cambio se apunta en la pestaña «Correcciones» de la hoja.' + (m.corregida ? ' <b>Este recibo ya está corregido.</b>' : '') + '</p>' +
+      '<div class="form">' + fechaI + campo('Importe €', '<input type="number" step="0.01" id="e-imp" value="' + m.importe + '">') + '</div>' +
+      (m.pdf ? '<button class="btn" data-factura="' + esc(m.ref) + '" style="margin-top:6px">Ver la factura</button>' : '') +
+      botones('Quitar del dashboard');
+  }
+  return h + '</div>';
+}
+function accionEditar(t) {
+  var clave = String(S.editMov || '').replace(/^[pt]\|/, '');
+  if (clave.indexOf('r:') === 0) {
+    var mes = clave.slice(2), ri = parseFloat(String(document.getElementById('e-imp').value).replace(',', '.'));
+    if (t.dataset.acc === 'editar-restaurar') escribir('corregirRenta', [{ mes: mes, restaurar: true }], t);
+    else if (t.dataset.acc === 'editar-borrar') { if (confirm('¿Quitar la renta de este mes? (se apunta en la pestaña «Correcciones»; si borras esa fila, vuelve a cobrarse)')) escribir('corregirRenta', [{ mes: mes, eliminar: true }], t); }
+    else if (!(ri > 0)) alert('Pon la renta de ese mes');
+    else escribir('corregirRenta', [{ mes: mes, importe: ri }], t);
+    return;
+  }
+  var m = movPorClave(S.editMov);
+  if (!m) { S.editMov = null; pintar(); return; }
+  var v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+  var imp = parseFloat(String(v('e-imp')).replace(',', '.').replace('−', '-'));
+  var borrar = t.dataset.acc === 'editar-borrar';
+  if (!borrar && !imp) { alert('Pon el importe'); return; }
+  if (m.tipo === 'cobro' || m.tipo === 'ajuste') {
+    if (borrar) { if (confirm('¿Eliminar este ' + (m.tipo === 'cobro' ? 'pago' : 'ajuste') + '? (en la hoja queda marcado como anulado)')) escribir('anularCobro', [m.id], t); return; }
+    if (m.tipo === 'cobro' && imp < 0) { alert('Un pago recibido no puede ser negativo.'); return; }
+    escribir('editarCobro', [{ id: m.id, fecha: v('e-fecha'), importe: imp, concepto: v('e-con'), nota: v('e-nota'),
+      refs: [].slice.call(document.querySelectorAll('.e-it:checked')).map(function (x) { return x.value; }) }], t);
+  } else if (m.origen === 'manual') {
+    if (borrar) { if (confirm('¿Eliminar este gasto? (en la hoja queda marcado como anulado)')) escribir('anularGasto', [m.movId], t); return; }
+    imp = document.getElementById('e-favor').checked ? -Math.abs(imp) : Math.abs(imp);
+    escribir('editarGasto', [{ id: m.movId, c: v('e-c'), fecha: v('e-fecha'), importe: imp, concepto: v('e-con') }], t);
+  } else {
+    if (borrar) { if (confirm('¿Quitar este recibo del dashboard? No se borra la factura. Para recuperarlo, borra su fila en la pestaña «Correcciones».')) escribir('corregirFactura', [{ id: m.ref, eliminar: true }], t); return; }
+    escribir('corregirFactura', [{ id: m.ref, importe: imp, fecha: v('e-fecha') }], t);
+  }
+}
+function etiquetaItem(x) {
+  if (x.tipo === 'renta') return 'Renta de ' + MESES_L[Number(x.mes.slice(5, 7)) - 1] + ' ' + x.mes.slice(0, 4) + (x.mes === S.data.hoy.slice(0, 7) ? ' (mes en curso)' : '');
+  if (x.tipo === 'recibo' && x.importe < 0) return 'A ' + (S.data.rol === 'propietario' ? 'su' : 'vuestro') + ' favor · ' + NOMBRES[x.c] + ' · ' + fecha(x.fecha) + (x.nota ? ' · ' + x.nota : '');
+  if (x.tipo === 'recibo') return NOMBRES[x.c] + (x.periodo && x.periodo.desde ? ' · ' + fecha(x.periodo.desde).slice(0, 5) + '–' + fecha(x.periodo.hasta) : ' · ' + fecha(x.fecha));
+  return 'Ajuste · ' + (x.concepto || fecha(x.fecha));
+}
+function formCobro() {
+  var c = S.data.cuenta;
+  var pend = c ? c.items.filter(function (x) { return !x.pagado; }) : [];
+  // plegado al empezar; se queda abierto mientras lo uses
+  var abierto = S.cobroAbierto || (S.editMov && S.editMov.indexOf('p|') === 0);
+  return '<div class="card"><details id="cobro-det"' + (abierto ? ' open' : '') + '><summary style="font-size:16px;font-weight:600;color:var(--ink)">Registrar un cobro o un ajuste' +
+    (pend.length ? '<span class="sub" style="font-weight:400;font-size:13px"> · ' + pend.length + ' pendiente' + (pend.length > 1 ? 's' : '') + '</span>' : '') + '</summary><div class="form">' +
+    '<label>Tipo<select id="f-tipo"><option value="cobro">Cobro</option><option value="ajuste">Ajuste (descuento o cargo extra)</option></select></label>' +
+    '<label>Fecha en que lo recibes<input type="date" id="f-fecha" value="' + S.data.hoy + '"></label>' +
+    '<label><span class="solo-cobro">Forma de pago</span><span class="solo-ajuste" style="display:none">Motivo</span>' +
+      '<select id="f-con" class="solo-cobro"><option>Efectivo</option><option>Transferencia</option><option>Bizum</option><option>Otro</option></select>' +
+      '<input id="f-motivo" class="solo-ajuste" style="display:none" maxlength="80" placeholder="Ej.: reparación del grifo"></label></div>' +
+    '<div class="solo-cobro"><div class="sub" style="margin:0">¿Qué te pagan? Marca la renta y los recibos que cubre este cobro:</div>' +
+    (pend.length ? '<div class="items">' + pend.map(function (x) {
+      var k = claveItem(x);
+      return '<div class="it-fila"><label><input type="checkbox" class="f-it" value="' + esc(x.ref) + '" data-imp="' + x.importe + '"><span>' + esc(etiquetaItem(x)) + (x.corregida ? ' <span class="tag">cambiada</span>' : '') + '</span><span class="num">' + importeItem(x) + '</span></label>' +
+        (k ? '<button class="btn lapiz" data-editar="p|' + esc(k) + '" title="Modificar o eliminar" aria-label="Modificar o eliminar">✏️</button>' : '') + '</div>';
+    }).join('') + '</div>' + (S.editMov && S.editMov.indexOf('p|') === 0 ? '<div class="editando" style="margin:-4px 0 10px">' + formEditarClave(S.editMov.slice(2)) + '</div>' : '') + '<button class="btn" data-acc="marcar-todo">Marcar todo (' + eur(pend.reduce(function (a, x) { return a + x.importe; }, 0)) + ')</button>'
+      : '<p class="sub">No hay nada pendiente. Si te pagan por adelantado, pon el importe y quedará a su favor.</p>') + '</div>' +
+    '<div class="form"><label>Importe recibido €<input type="number" step="0.01" inputmode="decimal" id="f-imp" placeholder="0,00"></label>' +
+    '<label class="ancho">Nota (opcional)<input id="f-nota" maxlength="200" placeholder="Ej.: me dieron 1000 €, el resto a cuenta del mes que viene"></label></div>' +
+    '<p class="sub solo-cobro">El importe se calcula solo al marcar. Lo que está a su favor (en verde, con «−») se resta: márcalo cuando se lo descuentes. Si el total sale en negativo, es lo que les devuelves tú. Si te dan más, lo que sobra queda a su favor; si te dan menos, la diferencia queda pendiente.</p>' +
+    '<p class="sub solo-ajuste" style="display:none">En positivo, lo que deben de más (un cargo extra); en negativo, un descuento (por ejemplo, una reparación que pagaron ellos).</p>' +
+    '<button class="btn primario" data-acc="guardar-cobro">Guardar</button></details></div>';
+}
+function recalcular() {
+  var t = 0;
+  document.querySelectorAll('.f-it:checked').forEach(function (x) { t += Number(x.dataset.imp); });
+  document.getElementById('f-imp').value = t ? t.toFixed(2) : '';
+}
+function formRenta() {
+  var r = S.data.renta || [], act = r[r.length - 1];
+  var marcados = act ? act.meses : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  var y = Number(S.data.hoy.slice(0, 4)), m = Number(S.data.hoy.slice(5, 7));
+  // plegada; abierta solo si la renta aún no está configurada
+  var h = '<details class="card"' + (act && S.pantalla !== 'rentames' ? '' : ' open') + '><summary style="font-size:16px;font-weight:600;color:var(--ink)">Renta y meses que se cobran' +
+    (act ? '<span class="sub" style="font-weight:400;font-size:13px"> · ' + eur(act.renta) + ' al mes</span>' : '') + '</summary><div style="margin-top:8px"></div>';
+  if (act) {
+    h += '<p class="sub">Ahora: <b>' + eur(act.renta) + '</b> al mes · ' + textoMeses(act.meses) + ' · desde ' + act.desde.slice(5) + '/' + act.desde.slice(0, 4) + '</p>';
+    if (r.length > 1) h += '<details><summary>Historial</summary><table>' + r.slice().reverse().map(function (x) {
+      return '<tr><td>desde ' + x.desde.slice(5) + '/' + x.desde.slice(0, 4) + '</td><td class="num">' + eur(x.renta) + '</td><td>' + textoMeses(x.meses) + '</td></tr>'; }).join('') + '</table></details>';
+  } else h += '<p class="sub">Todavía no está configurada.</p>';
+  h += '<p class="sub" style="margin-top:12px">Para cambiarla, elige desde qué mes. Los meses anteriores no cambian.</p><div class="form">' +
+    '<label>Renta mensual €<input type="number" step="0.01" inputmode="decimal" id="r-renta" value="' + (act ? act.renta : '') + '"></label>' +
+    '<label>Desde el mes<select id="r-mes">' + MESES.map(function (n, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === m ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+    '<label>Del año<select id="r-anio">' + [y - 2, y - 1, y, y + 1].map(function (a) { return '<option' + (a === y ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label></div>' +
+    '<div class="sub" style="margin:0">Meses en los que se cobra la renta:</div><div class="meses">' +
+    MESES.map(function (n, i) { return '<label><input type="checkbox" class="r-m" value="' + (i + 1) + '"' + (marcados.indexOf(i + 1) >= 0 ? ' checked' : '') + '>' + n + '</label>'; }).join('') +
+    '</div><button class="btn primario" data-acc="guardar-renta">Guardar renta</button></details>';
+  return h;
+}
+function formGasto(c) {
+  var paga = S.data.cuenta ? S.data.cuenta.pagaInquilino : [];
+  return '<div class="card"><details id="gasto-det"' + (S.gastoAbierto ? ' open' : '') + '><summary style="font-size:16px;font-weight:600;color:var(--ink)">Añadir gastos sin factura</summary><div class="form">' +
+    '<label>Gasto<select id="g-c">' + ORDEN.map(function (x) { return '<option value="' + x + '"' + (x === c ? ' selected' : '') + '>' + NOMBRES[x] + '</option>'; }).join('') + '</select></label>' +
+    '<label>Fecha<input type="date" id="g-fecha" value="' + S.data.hoy + '"></label>' +
+    '<label>Importe €<input type="number" step="0.01" id="g-imp" placeholder="0,00"></label>' +
+    '<label>Concepto<input id="g-con" maxlength="120" placeholder="' + (c === 'limpieza' ? 'Ej.: Esther, 4 horas' : 'Ej.: fontanero') + '"></label></div>' +
+    '<label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);margin:4px 0"><input type="checkbox" id="g-favor" style="width:20px;height:20px">Lo pagaron los inquilinos (queda a su favor)</label>' +
+    '<p class="sub">' + (paga.length ? 'Lo de ' + paga.map(function (x) { return NOMBRES[x].toLowerCase(); }).join(', ') + ' se suma a lo que pagan los inquilinos ese mes.' : '') + ' Si lo pagaron los inquilinos y se lo tienes que devolver o descontar, pon el importe con un «−» delante (por ejemplo, −25) o marca la casilla: quedará a su favor hasta que lo marques al registrar un cobro.' +
+    ' Se guarda en la pestaña «Movimientos» de la hoja.</p>' +
+    '<button class="btn primario" data-acc="guardar-gasto">Guardar gasto</button></details></div>';
+}
+function textoMeses(ms) {
+  if (ms.length === 12) return 'se cobra los 12 meses';
+  if (!ms.length) return 'no se cobra ningún mes';
+  var faltan = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(function (x) { return ms.indexOf(x) < 0; });
+  return 'se cobra ' + ms.length + ' meses' + (faltan.length <= 3 ? ' (todos menos ' + faltan.map(function (x) { return MESES[x - 1]; }).join(', ') + ')' : ': ' + ms.map(function (x) { return MESES[x - 1]; }).join(', '));
+}
+/* ---------- guardar sin esperar ----------
+   El cambio se ve al momento en pantalla y se guarda por detrás, de uno en uno y en orden.
+   Cuando el servidor contesta, se ponen los datos buenos sin borrar lo que estés escribiendo.
+   Si algo falla, avisa y vuelve a cargar los datos reales. */
+var COLA = [], OCUPADO = false, AVISO_T = null;
+function escribir(fn, args, btn) {
+  var opt = OPTIMISTA[fn];
+  var hecho = false;
+  if (opt) { try { hecho = opt.apply(null, args) !== false; } catch (e) { hecho = false; } }
+  S.editMov = null;
+  if (hecho) pintar();
+  else if (btn) { btn.textContent = 'Guardando…'; btn.disabled = true; }
+  COLA.push({ fn: fn, args: args });
+  avisoGuardado();
+  siguienteEnCola();
+}
+function siguienteEnCola() {
+  if (OCUPADO || !COLA.length) return;
+  OCUPADO = true;
+  var t = COLA.shift();
+  var r = google.script.run.withSuccessHandler(function (json) {
+    OCUPADO = false;
+    if (!COLA.length) { S.data = JSON.parse(json); repintarConservando(); guardarCopia(); }
+    avisoGuardado();
+    siguienteEnCola();
+  }).withFailureHandler(function (e) {
+    OCUPADO = false; COLA = [];
+    avisoGuardado(true);
+    alert('No se ha podido guardar: ' + e.message + '\n\nVuelvo a cargar los datos reales.');
+    cargar();
+  });
+  r[t.fn].apply(r, [K].concat(t.args));
+}
+function avisoGuardado(error) {
+  var el = document.getElementById('guardando');
+  if (!el) { el = document.createElement('div'); el.id = 'guardando'; document.body.appendChild(el); }
+  clearTimeout(AVISO_T); clearTimeout(PASTILLA_T);
+  var n = COLA.length + (OCUPADO ? 1 : 0);
+  if (error) { el.className = 'on'; el.textContent = '⚠️ No se ha guardado'; AVISO_T = setTimeout(function () { el.className = ''; }, 4000); }
+  else if (n) { el.className = 'on'; el.textContent = 'Guardando…' + (n > 1 ? ' (' + n + ')' : ''); }
+  else { el.className = 'on ok'; el.textContent = 'Guardado ✓'; AVISO_T = setTimeout(function () { el.className = ''; }, 1500); }
+}
+// Repinta con los datos del servidor sin perder lo que estés escribiendo en un formulario
+function repintarConservando() {
+  var app = document.getElementById('app'), vals = {}, marcas = {}, foco = document.activeElement && document.activeElement.id;
+  app.querySelectorAll('input[id],select[id],textarea[id]').forEach(function (e) {
+    if (e.type === 'checkbox') { if (e.checked !== e.defaultChecked) vals[e.id] = e.checked; }
+    else if (e.tagName === 'SELECT' ? !e.options[e.selectedIndex] || !e.options[e.selectedIndex].defaultSelected : e.value !== e.defaultValue) vals[e.id] = e.value;
+  });
+  app.querySelectorAll('input.f-it,input.r-m,input.e-it').forEach(function (e) { if (e.checked !== e.defaultChecked) marcas[e.className + '|' + e.value] = e.checked; });
+  var y = window.scrollY;
+  pintar();
+  Object.keys(vals).forEach(function (id) { var e = document.getElementById(id); if (!e) return; if (e.type === 'checkbox') e.checked = vals[id]; else e.value = vals[id]; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  app.querySelectorAll('input.f-it,input.r-m,input.e-it').forEach(function (e) { var k = e.className + '|' + e.value; if (k in marcas) e.checked = marcas[k]; });
+  if (foco && document.getElementById(foco)) document.getElementById(foco).focus({ preventScroll: true });
+  window.scrollTo(0, y);
+}
+window.addEventListener('beforeunload', function (e) { if (COLA.length || OCUPADO) { e.preventDefault(); e.returnValue = ''; } });
+
+// Cambios que se ven al momento (los números exactos llegan después del servidor)
+function itemsPorRef(refs, pagado) {
+  var c = S.data.cuenta; if (!c) return;
+  c.items.forEach(function (it) { if (refs.indexOf(it.ref) >= 0) it.pagado = pagado; });
+  c.movimientos.forEach(function (x) { if (x.tipo === 'recibo' && refs.indexOf(x.ref) >= 0) x.pagado = pagado; });
+}
+function ordenarPorFecha(l) { l.sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; }); }
+var N_TMP = 0;
+var OPTIMISTA = {
+  deshacerConfirmacion: function (id) { S.data.movimientos = S.data.movimientos.filter(function (m) { return m.id !== id; }); },
+  guardarCobro: function (d) {
+    var c = S.data.cuenta; if (!c) return false;
+    var tipo = d.tipo === 'ajuste' ? 'ajuste' : 'cobro';
+    c.movimientos.push({ id: 'tmp' + (++N_TMP), tipo: tipo, fecha: d.fecha, importe: d.importe, concepto: d.concepto, nota: d.nota || '', refs: d.refs || [], guardando: true });
+    ordenarPorFecha(c.movimientos);
+    if (tipo === 'cobro') { itemsPorRef(d.refs || [], true); c.saldo = Math.round((c.saldo - d.importe) * 100) / 100; }
+    else c.saldo = Math.round((c.saldo + d.importe) * 100) / 100;
+  },
+  anularCobro: function (id) {
+    var c = S.data.cuenta; if (!c) return false;
+    var m = c.movimientos.filter(function (x) { return (x.tipo === 'cobro' || x.tipo === 'ajuste') && x.id === id; })[0];
+    if (!m) return false;
+    c.movimientos.splice(c.movimientos.indexOf(m), 1);
+    if (m.tipo === 'cobro') { itemsPorRef(m.refs || [], false); c.saldo = Math.round((c.saldo + m.importe) * 100) / 100; }
+    else c.saldo = Math.round((c.saldo - m.importe) * 100) / 100;
+  },
+  editarCobro: function (d) {
+    var c = S.data.cuenta; if (!c) return false;
+    var m = c.movimientos.filter(function (x) { return (x.tipo === 'cobro' || x.tipo === 'ajuste') && x.id === d.id; })[0];
+    if (!m) return false;
+    var dif = d.importe - m.importe;
+    if (m.tipo === 'cobro') { itemsPorRef(m.refs || [], false); itemsPorRef(d.refs || [], true); m.refs = d.refs || []; c.saldo = Math.round((c.saldo - dif) * 100) / 100; }
+    else c.saldo = Math.round((c.saldo + dif) * 100) / 100;
+    m.fecha = d.fecha; m.importe = d.importe; m.concepto = d.concepto; m.nota = d.nota || ''; m.guardando = true;
+    ordenarPorFecha(c.movimientos);
+  },
+  guardarGasto: function (d) {
+    S.data.movimientos.push({ id: 'mov-tmp' + (++N_TMP), tipo: 'gasto', c: d.c, concepto: d.concepto || '', importe: d.importe, fecha: d.fecha, origen: 'manual', guardando: true });
+    ordenarPorFecha(S.data.movimientos);
+  },
+  anularGasto: function (movId) {
+    S.data.movimientos = S.data.movimientos.filter(function (x) { return x.movId !== movId; });
+    if (S.data.cuenta) S.data.cuenta.movimientos = S.data.cuenta.movimientos.filter(function (x) { return x.movId !== movId; });
+  },
+  editarGasto: function (d) {
+    var cambia = function (x) { if (x.movId === d.id) { x.c = d.c; x.fecha = d.fecha; x.importe = d.importe; x.concepto = d.concepto; x.guardando = true; } };
+    S.data.movimientos.forEach(cambia);
+    if (S.data.cuenta) S.data.cuenta.movimientos.forEach(function (x) { if (x.movId === d.id) { x.fecha = d.fecha; x.importe = d.importe; x.nota = d.concepto; } });
+  },
+  corregirFactura: function (d) {
+    if (d.eliminar) {
+      S.data.movimientos = S.data.movimientos.filter(function (x) { return x.id !== d.id; });
+      if (S.data.cuenta) {
+        S.data.cuenta.movimientos = S.data.cuenta.movimientos.filter(function (x) { return x.ref !== d.id; });
+        S.data.cuenta.items = S.data.cuenta.items.filter(function (x) { return x.ref !== d.id; });
+      }
+      return;
+    }
+    S.data.movimientos.forEach(function (x) { if (x.id === d.id) { x.importe = d.importe; x.fecha = d.fecha; x.corregida = true; } });
+    if (S.data.cuenta) [S.data.cuenta.movimientos, S.data.cuenta.items].forEach(function (l) { l.forEach(function (x) { if (x.ref === d.id) { x.importe = d.importe; x.fecha = d.fecha; x.corregida = true; } }); });
+  },
+  corregirRenta: function (d) {
+    var c = S.data.cuenta; if (!c || d.restaurar) return false;
+    if (d.eliminar) { c.items = c.items.filter(function (x) { return x.ref !== 'renta-' + d.mes; }); return; }
+    c.items.forEach(function (x) { if (x.ref === 'renta-' + d.mes) { x.importe = d.importe; x.corregida = true; } });
+  },
+  confirmarDocumento: function (v) {
+    S.data.pendientes = (S.data.pendientes || []).filter(function (x) { return x.pdfId !== v.pdfId; });
+  }
+};
+
+function kpi(l, v, s) { return '<div class="kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
+
+// Filtro del gráfico: 'todos' o una lista de gastos marcados. Pulsar uno lo marca o desmarca;
+// desde «Todos», pulsar uno lo quita y deja marcados los demás.
+function seriesFiltro(vis) {
+  if (S.filtro === 'todos') return vis;
+  var l = vis.filter(function (c) { return S.filtro.indexOf(c) >= 0; });
+  return l.length ? l : vis;
+}
+function marcado(c) { return S.filtro === 'todos' || S.filtro.indexOf(c) >= 0; }
+function pulsarFiltro(c) {
+  var vis = gastosConDatos();
+  if (c === 'todos') { S.filtro = 'todos'; return; }
+  // con «Todos» marcado, pulsar un gasto deja solo ese; si no, se añade o se quita
+  if (S.filtro === 'todos') { S.filtro = [c]; return; }
+  var sel = S.filtro.slice();
+  var i = sel.indexOf(c);
+  if (i >= 0) sel.splice(i, 1); else sel.push(c);
+  var quedan = vis.filter(function (x) { return sel.indexOf(x) >= 0; });
+  S.filtro = !quedan.length || quedan.length === vis.length ? 'todos' : quedan;
+}
+function graficoGastos() {
+  var vis = gastosConDatos();
+  var h = '<div class="card"><h2>Gastos mes a mes</h2><p class="sub">' + YL() + '</p><div class="chips" style="margin-bottom:8px">' +
+    '<button class="chip' + (S.filtro === 'todos' ? ' on' : '') + '" data-filtro="todos">Todos</button>' +
+    vis.map(function (c) { return '<button class="chip' + (S.filtro !== 'todos' && marcado(c) ? ' on' : '') + '" data-filtro="' + c + '"><span class="dot" style="background:' + col(c) + '"></span>' + NOMBRES[c] + '</button>'; }).join('') +
+    '</div><div class="chart" data-chart="gastos"></div>';
+  var series = seriesFiltro(vis);
+  if (series.length > 1) h += '<div class="legend">' + series.map(function (c) { return '<span><i style="background:' + col(c) + '"></i>' + NOMBRES[c] + '</span>'; }).join('') + '</div>';
+  h += tablaMeses(series) + '</div>';
+  return h;
+}
+
+function tablaMeses(series) {
+  var filas = series.map(function (c) { return { n: NOMBRES[c], v: porMes(del(Y(), function (m) { return m.c === c; })) }; });
+  return '<details style="margin-top:10px"><summary>Ver como tabla</summary><div style="overflow-x:auto"><table><tr><th></th>' +
+    MO().map(function (m) { return '<th class="num">' + m + '</th>'; }).join('') + '</tr>' +
+    filas.map(function (f) { return '<tr><td>' + f.n + '</td>' + f.v.map(function (x) { return '<td class="num">' + (x ? num(x, 0) : '–') + '</td>'; }).join('') + '</tr>'; }).join('') +
+    '</table></div></details>';
+}
+function tablaBalance() {
+  var ing = porMes(del(Y(), function (m) { return m.tipo === 'ingreso'; }));
+  var gas = porMes(del(Y(), function (m) { return m.tipo === 'gasto'; }));
+  return '<details style="margin-top:10px"><summary>Ver como tabla</summary><div style="overflow-x:auto"><table><tr><th></th>' +
+    MO().map(function (m) { return '<th class="num">' + m + '</th>'; }).join('') + '</tr>' +
+    [['Ingresos', ing], ['Gastos', gas], ['Balance', ing.map(function (x, i) { return x - gas[i]; })]].map(function (f) {
+      return '<tr><td>' + f[0] + '</td>' + f[1].map(function (x) { return '<td class="num">' + num(x, 0) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</table></div></details>';
+}
+
+function bloqueDocs() {
+  var d = S.data.documentos;
+  if (!d.length) return S.data.rol === 'propietario' ? '<div class="card"><h2>Contratos y documentos</h2><p class="sub">Envía un correo al buzón del piso con el asunto «Contrato …» o «Documento …» y el archivo adjunto. Se guardará en Documentos/Privados. Muévelo a «Compartidos con inquilinos» si quieres que lo vean ellos.</p></div>' : '';
+  return '<div class="card"><h2>Contratos y documentos</h2>' + listaDocs(d.slice(0, 6)) +
+    (d.length > 6 ? '<button class="btn" data-ir="docs" style="margin-top:10px">Ver los ' + d.length + ' documentos</button>' : '') + '</div>';
+}
+// pantalla principal: la lista de documentos plegada (se abre al pulsar)
+function bloqueDocsPlegado() {
+  var d = S.data.documentos;
+  return '<details class="card" style="margin-top:16px"><summary style="font-size:16px;font-weight:600;color:var(--ink)">Contratos y documentos (' + (S.docsCargando && !d.length ? '…' : d.length) + ')</summary>' +
+    (d.length ? listaDocs(d) : '<p class="sub" style="margin-top:8px">Todavía no hay documentos. Envíalos por correo al buzón del piso o súbelos a tu carpeta: te saldrán en «Documentos por confirmar».</p>') + '</details>';
+}
+function listaDocs(d) {
+  return '<table>' + d.map(function (x) {
+    return '<tr><td>' + esc(x.nombre) + (S.data.rol === 'propietario' ? '<span class="tag">' + (x.privado ? 'privado' : 'lo ven los inquilinos') + '</span>' : '') + '</td>' +
+      '<td class="num hide-sm">' + fecha(x.fecha) + '</td><td class="num"><button class="btn" data-doc="' + esc(x.id) + '">Ver</button></td></tr>';
+  }).join('') + '</table>';
+}
+function pantallaDocs() {
+  return '<div class="card"><h2>Contratos y documentos</h2>' + listaDocs(S.data.documentos) + '</div>';
+}
+
+function pantallaGasto(c) {
+  var l = del(Y(), function (m) { return m.c === c; });
+  var ult = l[l.length - 1];
+  var h = '<button class="btn back" data-ir="' + (S.data.rol === 'propietario' ? 'inicio' : 'consumos') + '">← Volver</button><h2 style="font-size:20px;margin:4px 0 12px">' +
+    '<span class="dot" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:' + col(c) + ';margin-right:8px"></span>' + NOMBRES[c] + ' · ' + YL() + '</h2>';
+  var k = [kpi(c === 'alquiler' ? 'Cobrado en el año' : 'Gastado en el año', eur(suma(l)), l.length + (l.length === 1 ? ' apunte' : ' apuntes'))];
+  if (ult) k.push(kpi('Último', eur(ult.importe), fecha(ult.fecha) + (ult.periodo ? ' · ' + fecha(ult.periodo.desde) + ' – ' + fecha(ult.periodo.hasta) : '')));
+  var conC = l.filter(function (m) { return Number(m.consumo) > 0; });
+  if (conC.length) {
+    var u = conC[conC.length - 1];
+    var unidad = u.unidad || (c === 'luz' ? 'kWh' : 'm³');
+    k.push(kpi('Consumo última factura', num(u.consumo, 0) + ' ' + unidad, u.lectura === 'estimada' ? '≈ lectura estimada' : 'lectura real'));
+    var totC = conC.reduce(function (a, m) { return a + Number(m.consumo); }, 0);
+    k.push(kpi('Coste real por ' + unidad, eur(suma(conC) / totC, 3).replace(' €', ' €'), 'Todo lo pagado ÷ todo lo consumido en ' + YL()));
+    if (u.precioKwh) k.push(kpi('Precio del kWh (tarifa)', num(u.precioKwh, 4) + ' €', 'Solo la energía, sin potencia ni impuestos'));
+    if (u.potencia) k.push(kpi('Potencia contratada', num(u.potencia) + ' kW', ''));
+  }
+  if (c === 'hipoteca') {
+    var int = l.reduce(function (a, m) { return a + (Number(m.intereses) || 0); }, 0);
+    if (int) {
+      k.push(kpi('Intereses pagados', eur(int), 'Suelen desgravar en la renta del alquiler'));
+      k.push(kpi('Capital amortizado', eur(suma(l) - int), ''));
+    }
+  }
+  h += '<div class="kpis">' + k.join('') + '</div>';
+  if (S.data.rol === 'propietario' && c !== 'alquiler') h += formGasto(c);
+  var uC = conC.length ? (conC[0].unidad || (c === 'luz' ? 'kWh' : 'm³')) : '';
+  h += '<div class="card"><h2>' + (c === 'alquiler' ? 'Cobrado' : conC.length ? 'Importe y consumo' : 'Importe') + ' mes a mes</h2><p class="sub">Por fecha de la factura o del cargo' +
+    (conC.length ? '. Barras: importe en € (escala de la izquierda). Línea: consumo en ' + uC + ' (escala de la derecha).' : '') + '</p><div class="chart" data-chart="detalle" data-c="' + c + '"></div>';
+  var leyenda = [];
+  if (conC.length) leyenda.push('<span><i style="background:' + col(c) + '"></i>Importe €</span><span><i style="background:var(--ink);height:3px;margin-top:4px"></i>Consumo ' + uC + '</span>');
+  if (l.some(function (m) { return Number(m.derrama) > 0; })) leyenda.push('<span><i style="background:' + col(c) + '"></i>Cuota</span><span><i style="background:var(--derrama)"></i>Derrama</span>');
+  if (l.some(function (m) { return m.lectura === 'estimada'; })) leyenda.push('<span><i style="background:repeating-linear-gradient(45deg,var(--estimada) 0 3px,transparent 3px 6px)"></i>≈ lectura estimada</span>');
+  if (leyenda.length) h += '<div class="legend">' + leyenda.join('') + '</div>';
+  h += '</div>';
+
+  h += '<div class="card"><h2>' + (c === 'alquiler' ? 'Cobros' : 'Facturas y cargos') + '</h2>';
+  if (!l.length) h += '<div class="vacio">Nada en ' + YL() + '</div>';
+  else h += '<table><tr><th>Fecha</th><th class="hide-sm">Detalle</th><th class="num">Importe</th><th></th></tr>' + l.slice().reverse().map(filaMov).join('') + '</table>';
+  h += '</div>';
+  return h;
+}
+
+function filaMov(m) {
+  var det = [];
+  if (m.periodo && m.periodo.desde) det.push(fecha(m.periodo.desde) + ' – ' + fecha(m.periodo.hasta));
+  if (m.consumo) det.push(num(m.consumo, 0) + ' ' + (m.unidad || (m.c === 'luz' ? 'kWh' : 'm³')));
+  if (m.nota) det.push(esc(m.nota));
+  if (m.concepto) det.push(esc(m.concepto));
+  var tags = (m.lectura === 'estimada' ? '<span class="tag">≈ estimada</span>' : '') +
+    (Number(m.derrama) > 0 ? '<span class="tag">derrama ' + eur(m.derrama) + '</span>' : '') +
+    (m.origen === 'fijo' ? '<span class="tag">fijo</span>' : '');
+  var extra = '';
+  if ((m.conceptos && m.conceptos.length) || (m.datos && m.datos.length)) {
+    extra = '<details><summary>Conceptos</summary><div class="conceptos">' +
+      (m.conceptos || []).map(function (x) { return '<div><span>' + esc(x.n) + '</span><span>' + eur(x.i) + '</span></div>'; }).join('') +
+      (m.datos || []).map(function (x) { return '<div><span>' + esc(x.n) + '</span><span>' + esc(x.v) + '</span></div>'; }).join('') +
+      '</div></details>';
+  }
+  return '<tr><td>' + fecha(m.fecha) + tags + '</td><td class="hide-sm">' + det.join(' · ') + extra + '</td><td class="num">' + eur(m.importe) + '</td>' +
+    '<td class="num">' + (m.pdf ? '<button class="btn" data-factura="' + esc(m.id) + '">Ver factura</button>' : '') +
+    (S.data.rol === 'propietario' && m.origen === 'manual' && m.movId ? '<button class="btn" data-anular-gasto="' + esc(m.movId) + '">Anular</button>' : '') + '</td></tr>';
+}
+
+/* ---------- gráficos (SVG) ---------- */
+function dibujarGraficos() {
+  document.querySelectorAll('[data-chart]').forEach(function (el) {
+    var t = el.dataset.chart, c = el.dataset.c;
+    if (t === 'calendario') { calendario(el); return; }
+    if (t === 'gastos') {
+      var series = seriesFiltro(gastosConDatos()).map(function (cc) {
+        return { label: NOMBRES[cc], color: col(cc), v: porMes(del(Y(), function (m) { return m.c === cc; })) };
+      });
+      barras(el, series, {});
+    } else if (t === 'balance') {
+      var ing = porMes(del(Y(), function (m) { return m.tipo === 'ingreso'; }));
+      var gas = porMes(del(Y(), function (m) { return m.tipo === 'gasto'; }));
+      var bal = ing.map(function (x, i) { return x - gas[i]; });
+      barras(el, [{ label: 'Balance', color: 'var(--pos)', colorNeg: 'var(--neg)', v: bal }], {
+        tip: function (i) { return [['Alquiler', eur(ing[i])], ['Gastos', eur(gas[i])], ['Balance', (bal[i] >= 0 ? '+' : '') + eur(bal[i])]]; }
+      });
+    } else if (t === 'detalle') {
+      var l = del(Y(), function (m) { return m.c === c; });
+      var derr = porMes(l, function (m) { return Number(m.derrama) || 0; });
+      var cuota = porMes(l).map(function (x, i) { return x - derr[i]; });
+      var est = porMes(l, function (m) { return m.lectura === 'estimada' ? 1 : 0; }).map(Boolean);
+      var s = [{ label: c === 'comunidad' ? 'Cuota' : NOMBRES[c], color: col(c), v: cuota, rayas: est }];
+      if (derr.some(Boolean)) s.push({ label: 'Derrama', color: 'var(--derrama)', v: derr });
+      var opt = {};
+      if (l.some(function (m) { return Number(m.consumo) > 0; })) {
+        var uu = (l.filter(function (m) { return m.unidad; })[0] || {}).unidad || (c === 'luz' ? 'kWh' : 'm³');
+        opt.linea = { label: 'Consumo', unidad: uu, v: porMes(l, function (m) { return m.consumo; }), est: est };
+      }
+      barras(el, s, opt);
+    } else if (t === 'consumo') {
+      var lc = del(Y(), function (m) { return m.c === c; });
+      var u = (lc.filter(function (m) { return m.unidad; })[0] || {}).unidad || (c === 'luz' ? 'kWh' : 'm³');
+      barras(el, [{ label: 'Consumo', color: col(c), v: porMes(lc, function (m) { return m.consumo; }),
+        rayas: porMes(lc, function (m) { return m.lectura === 'estimada' ? 1 : 0; }).map(Boolean) }], { unidad: u });
+    }
+  });
+}
+
+function niceMax(v) {
+  if (v <= 0) return 1;
+  var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+
+function barras(el, series, opt) {
+  var W = el.clientWidth || 600, H = 220, padL = 52, padR = opt.linea ? 58 : 8, padT = 10, padB = 24;
+  var L = opt.linea, maxL = L ? niceMax(Math.max.apply(null, L.v.map(function (x) { return Number(x) || 0; }))) : 1;
+  var fmtL = function (x) { return num(x, 0) + ' ' + (L ? L.unidad : ''); };
+  var n = 12, fmt = opt.unidad ? function (x) { return num(x, 0) + ' ' + opt.unidad; } : function (x) { return eur(x, 0); };
+  var tot = [], neg = [];
+  for (var i = 0; i < n; i++) {
+    var p = 0, q = 0;
+    series.forEach(function (s) { var v = s.v[i] || 0; if (v >= 0) p += v; else q += v; });
+    tot.push(p); neg.push(q);
+  }
+  var max = niceMax(Math.max.apply(null, tot)), min = Math.min.apply(null, neg) < 0 ? -niceMax(-Math.min.apply(null, neg)) : 0;
+  var y = function (v) { return padT + (max - v) / (max - min) * (H - padT - padB); };
+  var cw = (W - padL - padR) / n, bw = Math.min(28, cw * 0.56);
+  var svg = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(series.map(function (s) { return s.label; }).join(', ')) + ' por mes">' +
+    '<defs><pattern id="rayas" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--surface)"/><rect width="3" height="6" fill="var(--estimada)"/></pattern></defs>';
+  var ticks = [min, min + (max - min) / 2, max];
+  if (min < 0) ticks = [min, 0, max];
+  ticks.forEach(function (t) {
+    svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="' + (t === 0 ? 'var(--axis)' : 'var(--grid)') + '" stroke-width="1"/>' +
+      '<text x="' + (padL - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + fmt(t) + '</text>';
+  });
+  if (L) [0, maxL / 2, maxL].forEach(function (t) {
+    svg += '<text x="' + (W - padR + 6) + '" y="' + (padT + (1 - t / maxL) * (H - padT - padB) + 4) + '" text-anchor="start">' + fmtL(t) + '</text>';
+  });
+  if (min < 0 && ticks.indexOf(0) < 0) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="var(--axis)"/>';
+  for (i = 0; i < n; i++) {
+    var cx = padL + cw * i + cw / 2, x0 = cx - bw / 2;
+    svg += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + MO()[i] + '</text>';
+    var acc = 0, accN = 0;
+    var vis = series.filter(function (s) { return (s.v[i] || 0) !== 0; });
+    vis.forEach(function (s, j) {
+      var v = s.v[i];
+      var a, b, top;
+      if (v > 0) { a = acc; b = acc + v; acc = b; top = j === lastPos(vis, i); } else { a = accN; b = accN + v; accN = b; top = false; }
+      var y1 = y(Math.max(a, b)), y2 = y(Math.min(a, b));
+      if (v > 0 && a > 0) y2 -= 2; // hueco de 2px entre tramos
+      var hgt = Math.max(1, y2 - y1);
+      var fill = v < 0 && s.colorNeg ? s.colorNeg : s.color;
+      var r = Math.min(4, hgt / 2, bw / 2);
+      var path = (v > 0 && top) ? roundTop(x0, y1, bw, hgt, r) : (v < 0 && j === vis.length - 1) ? roundBottom(x0, y1, bw, hgt, r) : rect(x0, y1, bw, hgt);
+      svg += '<path d="' + path + '" fill="' + (s.rayas && s.rayas[i] ? 'url(#rayas)' : fill) + '"' + (s.rayas && s.rayas[i] ? ' stroke="' + fill + '" stroke-width="1"' : '') + '/>';
+    });
+    svg += '<rect x="' + (padL + cw * i) + '" y="' + padT + '" width="' + cw + '" height="' + (H - padT - padB) + '" fill="transparent" data-i="' + i + '"/>';
+  }
+  if (L) {
+    // consumo: una línea por los meses que tienen consumo (escala de la derecha)
+    var yL = function (v) { return padT + (1 - v / maxL) * (H - padT - padB) * (min < 0 ? max / (max - min) : 1); };
+    var pts = [];
+    for (i = 0; i < n; i++) if (Number(L.v[i]) > 0) pts.push([padL + cw * i + cw / 2, yL(Number(L.v[i])), L.est && L.est[i]]);
+    if (pts.length > 1) svg += '<polyline points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>';
+    pts.forEach(function (p) { svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="' + (p[2] ? 'var(--surface)' : 'var(--ink)') + '" stroke="var(--ink)" stroke-width="2" pointer-events="none"/>'; });
+  }
+  svg += '</svg>';
+  el.innerHTML = svg;
+  var tip = document.getElementById('tip');
+  el.querySelectorAll('rect[data-i]').forEach(function (r) {
+    var show = function (ev) {
+      var i = Number(r.dataset.i);
+      var filas = opt.tip ? opt.tip(i).map(function (f) { return '<div class="r"><span>' + f[0] + '</span><span>' + f[1] + '</span></div>'; }).join('')
+        : series.filter(function (s) { return s.v[i]; }).map(function (s) {
+          return '<div class="r"><span><i style="background:' + s.color + '"></i>' + s.label + (s.rayas && s.rayas[i] ? ' (≈ estimada)' : '') + '</span><span>' + fmt(s.v[i]) + '</span></div>';
+        }).join('') + (series.length > 1 && tot[i] ? '<div class="r" style="margin-top:4px;font-weight:600"><span>Total</span><span>' + fmt(tot[i] + neg[i]) + '</span></div>' : '') +
+        (L && Number(L.v[i]) > 0 ? '<div class="r"><span><i style="background:var(--ink)"></i>Consumo</span><span>' + fmtL(L.v[i]) + '</span></div>' : '');
+      tip.innerHTML = '<b>' + MO()[i] + ' ' + mesYear(i) + '</b>' + (filas || '<span style="color:var(--ink2)">Sin datos</span>');
+      tip.style.display = 'block';
+      var box = el.getBoundingClientRect(), tx = box.left + window.scrollX + padL + cw * i + cw / 2 + 12;
+      if (tx + tip.offsetWidth > window.scrollX + document.documentElement.clientWidth - 8) tx -= tip.offsetWidth + 24;
+      tip.style.left = tx + 'px';
+      tip.style.top = (box.top + window.scrollY + 10) + 'px';
+      el.querySelectorAll('rect[data-i]').forEach(function (o) { o.setAttribute('fill', 'transparent'); });
+      r.setAttribute('fill', 'rgba(128,128,128,0.08)');
+    };
+    r.addEventListener('mouseenter', show);
+    r.addEventListener('click', show);
+    r.addEventListener('mouseleave', function () { tip.style.display = 'none'; r.setAttribute('fill', 'transparent'); });
+  });
+}
+function lastPos(vis, i) { var k = -1; vis.forEach(function (s, j) { if (s.v[i] > 0) k = j; }); return k; }
+function rect(x, y, w, h) { return 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + (-w) + 'z'; }
+function roundTop(x, y, w, h, r) { return 'M' + x + ' ' + (y + h) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) + 'V' + (y + h) + 'z'; }
+function roundBottom(x, y, w, h, r) { return 'M' + x + ' ' + y + 'V' + (y + h - r) + 'Q' + x + ' ' + (y + h) + ' ' + (x + r) + ' ' + (y + h) + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + (y + h) + ' ' + (x + w) + ' ' + (y + h - r) + 'V' + y + 'z'; }
+
+
+/* ---------- inquilinos y contratos (solo propietario) ---------- */
+// Datos de cada inquilino. Los tres primeros los pones tú; el resto lo rellena él con su enlace.
+var CAMPOS_P = [['nombre', 'Nombre'], ['telefono', 'Teléfono', 'tel'], ['email', 'Email', 'email'],
+  ['apellido1', 'Primer apellido'], ['apellido2', 'Segundo apellido'], ['dni', 'NIF'], ['direccion', 'Dirección completa'], ['municipio', 'Municipio'], ['cp', 'Código postal'],
+  ['familiar', 'Nombre completo de familiar / persona de contacto'], ['parentesco', 'Parentesco o vínculo'], ['telFamiliar', 'Teléfono de familiar / persona de contacto', 'tel'], ['nota', 'Nota (solo la ves tú)']];
+var CAMPOS_PROP = ['nombre', 'telefono', 'email', 'nota'];
+function nombreCompleto(p) { return [p.nombre, p.apellido1, p.apellido2].filter(Boolean).join(' '); }
+function llamarInq(fn, args, btn) {
+  var txt = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'Guardando…'; btn.disabled = true; }
+  var r = google.script.run.withSuccessHandler(function (json) { S.inq = JSON.parse(json); S.inqEdit = null; pintar(); })
+    .withFailureHandler(function (e) { if (btn) { btn.textContent = txt; btn.disabled = false; } alert(e.message); });
+  r[fn].apply(r, [K].concat(args || []));
+}
+function estadoContrato(c) {
+  var h = S.data.hoy;
+  if (c.inicio > h) return '<span class="tag">empieza el ' + fecha(c.inicio) + '</span>';
+  if (c.fin && c.fin < h) return '<span class="tag">terminado</span>';
+  return '<span class="tag" style="color:var(--good);border-color:var(--good)">en vigor</span>';
+}
+function formContrato(c) {
+  c = c || {};
+  return '<div class="form" data-form="contrato" data-id="' + esc(c.id || '') + '">' +
+    '<label>Nombre<input name="nombre" maxlength="80" value="' + esc(c.nombre || '') + '" placeholder="Ej.: Contrato 2026/27"></label>' +
+    '<label>Inicio del contrato<input type="date" name="inicio" value="' + esc(c.inicio || S.data.hoy) + '"></label>' +
+    '<label>Fin del contrato (si lo sabes)<input type="date" name="fin" value="' + esc(c.fin || '') + '"></label>' +
+    '<label>Nota<input name="nota" maxlength="300" value="' + esc(c.nota || '') + '"></label>' +
+    (!c.id && S.inq.enlaceAntiguoLibre ? '<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" name="antiguo" checked style="width:18px;height:18px">Usar el enlace que ya tienen los inquilinos actuales</label>' : '') +
+    '</div><button class="btn primario" data-inq="guardar-contrato">' + (c.id ? 'Guardar cambios' : 'Crear contrato') + '</button>';
+}
+function formPersona(cid, p) {
+  p = p || {};
+  return '<div class="form" data-form="persona" data-id="' + esc(p.id || '') + '" data-contrato="' + esc(cid) + '">' +
+    CAMPOS_P.filter(function (f) { return p.id || CAMPOS_PROP.indexOf(f[0]) >= 0; }).map(function (f) { return '<label>' + f[1] + '<input name="' + f[0] + '" type="' + (f[2] || 'text') + '" maxlength="200" value="' + esc(p[f[0]] || '') + '"></label>'; }).join('') +
+    '</div><button class="btn primario" data-inq="guardar-persona">' + (p.id ? 'Guardar cambios' : 'Añadir persona') + '</button>';
+}
+function lapizInq(k, txt) { return '<button class="btn lapiz" data-inq="editar" data-k="' + esc(k) + '" title="' + (txt || 'Modificar o eliminar') + '" aria-label="' + (txt || 'Modificar o eliminar') + '">✏️</button>'; }
+function cajaEdicion(html) { return '<div class="edicion" style="background:var(--bg2,rgba(0,0,0,.03));border-radius:10px;padding:10px 12px;margin:8px 0">' + html + '</div>'; }
+function botonesInq(guardar, borrar, txtBorrar) {
+  return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' + guardar + '<button class="btn" data-inq="cancelar">Cancelar</button>' +
+    '<button class="btn" data-inq="' + borrar + '" style="margin-left:auto;color:var(--neg)">' + txtBorrar + '</button></div>';
+}
+function cajaEnlaces(url, extra) {
+  var una = function (etq, sufijo) {
+    return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0"><span style="width:118px;font-size:13px;color:var(--ink2)">' + etq + '</span>' +
+      '<input readonly value="' + esc(url ? url + sufijo : '') + '" style="flex:1;min-width:180px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--axis);border-radius:8px;background:var(--page);color:var(--ink)">' +
+      '<button class="btn" data-inq="copiar">Copiar</button></div>';
+  };
+  return una('💻 Para ordenador', '&d=pc') + una('📱 Para el móvil', '&d=movil') +
+    (extra ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + extra + '</div>' : '');
+}
+function fichaPersona(cid, p) {
+  var dato = function (l, v, tipo) {
+    if (!v) return '';
+    var val = tipo === 'tel' ? '<a href="tel:' + esc(v.replace(/\s+/g, '')) + '">' + esc(v) + '</a>' : tipo === 'email' ? '<a href="mailto:' + esc(v) + '">' + esc(v) + '</a>' : esc(v);
+    return '<tr><td style="color:var(--ink2)">' + l + '</td><td>' + val + '</td></tr>';
+  };
+  var faltan = p.faltan || [];
+  var estado = faltan.length ? '<span class="tag" style="color:var(--neg);border-color:var(--neg)">ficha pendiente: faltan ' + faltan.length + ' datos</span>'
+    : '<span class="tag" style="color:var(--good);border-color:var(--good)">ficha completa ✓</span>';
+  return '<div style="border:1px solid var(--ring);border-radius:10px;padding:10px 12px;margin:8px 0">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span><b>' + esc(nombreCompleto(p) || p.telefono || p.email || '(sin nombre)') + '</b>' + estado + '</span>' + lapizInq('p:' + p.id) + '</div>' +
+    '<table style="margin-top:6px">' + CAMPOS_P.slice(1).map(function (f) { return dato(f[1], p[f[0]], f[2]); }).join('') +
+    (p.fichaFecha ? dato('Ficha rellenada el', p.fichaFecha) : '') + '</table>' +
+    '<div class="sub" style="margin:8px 0 4px">Sus enlaces personales (ve el dashboard de su contrato y rellena su ficha). Dale el del móvil, el del ordenador o los dos:</div>' +
+    cajaEnlaces(p.enlace, '<button class="btn" data-vista="inquilino:' + esc(cid) + ':' + esc(p.id) + '">Ver lo que ve</button>' +
+    '<button class="btn" data-inq="nuevo-enlace-persona" data-id="' + esc(p.id) + '">Cambiar enlace</button>') +
+    (S.inqEdit === 'p:' + p.id ? cajaEdicion('<b>Modificar datos</b>' + formPersona(cid, p).replace(/<button[^>]*data-inq="guardar-persona"[^>]*>[^<]*<\/button>$/, '') +
+      botonesInq('<button class="btn primario" data-inq="guardar-persona">Guardar cambios</button>', 'borrar-persona" data-id="' + esc(p.id), 'Eliminar persona')) : '') + '</div>';
+}
+function bloqueContrato(c) {
+  var personasOpts = '<option value="">—</option>' + c.personas.map(function (p) { var n = nombreCompleto(p); return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+  var docs = c.docs.length ? '<table>' + c.docs.map(function (d) {
+    return '<tr><td>' + esc(d.nombre) + '<span class="tag">' + (d.compartido ? 'lo ven ellos' : 'solo tú') + '</span></td>' +
+      '<td class="num" style="white-space:nowrap"><button class="btn" data-doc="' + esc(d.id) + '">Ver</button> ' + lapizInq('d:' + d.id) + '</td></tr>' +
+      (S.inqEdit === 'd:' + d.id ? '<tr><td colspan="2">' + cajaEdicion('<b>Modificar documento</b><div class="form" data-form="doc" data-id="' + esc(d.id) + '" data-contrato="' + esc(c.id) + '">' +
+        '<label>Nombre<input name="nombre" maxlength="120" value="' + esc(d.nombre) + '"></label>' +
+        '<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" name="compartido"' + (d.compartido ? ' checked' : '') + ' style="width:18px;height:18px">Que lo vean ellos</label></div>' +
+        botonesInq('<button class="btn primario" data-inq="guardar-doc">Guardar cambios</button>', 'borrar-doc" data-id="' + esc(d.id), 'Eliminar documento')) + '</td></tr>' : '');
+  }).join('') + '</table>' : '<p class="sub">Todavía no hay documentos.</p>';
+  var sueltos = S.inq.sueltos.length ? '<details style="margin-top:8px"><summary>Traer un documento que ya está en Documentos</summary><div class="form" data-form="traer" data-contrato="' + esc(c.id) + '">' +
+    '<label>Documento<select name="fileId">' + S.inq.sueltos.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.nombre) + '</option>'; }).join('') + '</select></label>' +
+    '<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" name="compartido" style="width:18px;height:18px">Que lo vean ellos</label></div>' +
+    '<button class="btn" data-inq="traer-doc">Mover a este contrato</button></details>' : '';
+  return '<div class="card"><h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' + esc(c.nombre) + estadoContrato(c) + '<span style="margin-left:auto">' + lapizInq('c:' + c.id, 'Modificar o eliminar el contrato') + '</span></h2>' +
+    (S.inqEdit === 'c:' + c.id ? cajaEdicion('<b>Modificar contrato</b>' + formContrato(c).replace(/<button[^>]*data-inq="guardar-contrato"[^>]*>[^<]*<\/button>$/, '') +
+      botonesInq('<button class="btn primario" data-inq="guardar-contrato">Guardar cambios</button>', 'borrar-contrato" data-id="' + esc(c.id), 'Eliminar contrato')) : '') +
+    '<p class="sub">Del ' + fecha(c.inicio) + (c.fin ? ' al ' + fecha(c.fin) : ', sin fecha de fin') + '. Con su enlace solo ven lo que cae dentro de estas fechas.' + (c.nota ? ' · ' + esc(c.nota) : '') + '</p>' +
+    '<details style="margin-top:8px"><summary>Enlace común del contrato (sin ficha)</summary><p class="sub" style="margin:4px 0">Mejor da a cada inquilino su enlace personal (abajo, en su ficha). Este enlace común ve lo mismo pero no tiene ficha.</p>' +
+    cajaEnlaces(c.enlace, '<button class="btn" data-vista="inquilino:' + esc(c.id) + '">Ver lo que ven ellos</button>' +
+    '<button class="btn" data-inq="nuevo-enlace" data-id="' + esc(c.id) + '">Cambiar enlace</button>') + '</details>' +
+    '<h3 style="font-size:14px;margin:16px 0 4px">Inquilinos (' + c.personas.length + ')</h3>' +
+    c.personas.map(function (p) { return fichaPersona(c.id, p); }).join('') +
+    '<details' + (c.personas.length ? '' : ' open') + '><summary>Añadir una persona</summary><p class="sub" style="margin:4px 0">Pon su nombre, teléfono y email (lo que sepas). Al guardar se crea su enlace personal: dáselo y él rellenará lo que falte; también podrá corregir lo que pongas tú.</p>' + formPersona(c.id) + '</details>' +
+    '<h3 style="font-size:14px;margin:16px 0 4px">Documentos (DNI, contrato, anexos…)</h3>' + docs +
+    '<details style="margin-top:8px"><summary>Subir un documento</summary><div class="form" data-form="subir" data-contrato="' + esc(c.id) + '">' +
+    '<label>Tipo<select name="tipo"><option>DNI</option><option selected>Contrato</option><option>Anexo</option><option>Otro</option></select></label>' +
+    '<label>De quién<select name="persona">' + personasOpts + '</select></label>' +
+    '<label>Descripción (opcional)<input name="titulo" maxlength="80" placeholder="Ej.: anverso y reverso"></label>' +
+    '<label>Archivo (PDF o foto)<input type="file" name="archivo" accept="application/pdf,image/jpeg,image/png"></label>' +
+    '<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" name="compartido" checked style="width:18px;height:18px">Que lo vean ellos (desmárcalo para el DNI)</label></div>' +
+    '<button class="btn primario" data-inq="subir-doc">Subir</button></details>' + sueltos + '</div>';
+}
+function pantallaInquilinos() {
+  var h = '<button class="btn back" data-ir="' + principal() + '">← Volver</button><h2 style="font-size:20px;margin:4px 0 12px">Inquilinos</h2>';
+  if (!S.inq) {
+    google.script.run.withSuccessHandler(function (json) { S.inq = JSON.parse(json); if (S.pantalla === 'inquilinos') pintar(); })
+      .withFailureHandler(function (e) { document.getElementById('app').innerHTML = h + '<div class="card aviso"><h2>No se ha podido abrir</h2><p class="sub">' + esc(e.message) + '</p></div>'; })
+      .inquilinosDatos(K);
+    return h + '<div class="vacio">Cargando…</div>';
+  }
+  h += '<p class="sub">Solo lo ves tú. Los datos se guardan en tu hoja (pestañas «Contratos» e «Inquilinos») y los documentos en Drive, en Documentos/Inquilinos.</p>';
+  if (S.inq.enlacePropietario) h += '<div class="card"><details><summary style="font-size:16px;font-weight:600;color:var(--ink)">Tus enlaces (propietario)</summary>' +
+    '<p class="sub" style="margin:4px 0">Son tu llave: guárdalos en favoritos y no se los pases a nadie. Uno está pensado para el ordenador (pantalla ancha) y el otro para el móvil (una columna, botones grandes).</p>' +
+    cajaEnlaces(S.inq.enlacePropietario) + '</details></div>';
+  h += S.inq.contratos.map(bloqueContrato).join('');
+  h += '<div class="card"><details' + (S.inq.contratos.length ? '' : ' open') + '><summary style="font-size:16px;font-weight:600;color:var(--ink)">Nuevo contrato</summary>' + formContrato() + '</details></div>';
+  return h;
+}
+function valores(form) {
+  var o = {};
+  form.querySelectorAll('input,select').forEach(function (i) { o[i.name] = i.type === 'checkbox' ? i.checked : i.value; });
+  return o;
+}
+function accionInq(t) {
+  var d = t.dataset, card = t.closest('.card'), form;
+  var buscar = function (tipo) {
+    var sel = '[data-form="' + tipo + '"]', caja = t.closest('.edicion');
+    return (caja && caja.querySelector(sel)) || t.parentNode.querySelector(sel) || (card && card.querySelector(sel));
+  };
+  if (d.inq === 'guardar-contrato') {
+    form = buscar('contrato'); var v = valores(form);
+    llamarInq('guardarContrato', [{ id: form.dataset.id, nombre: v.nombre, inicio: v.inicio, fin: v.fin, nota: v.nota, usarEnlaceAntiguo: !!v.antiguo }], t);
+  } else if (d.inq === 'guardar-persona') {
+    form = buscar('persona'); var p = valores(form); p.id = form.dataset.id; p.contrato = form.dataset.contrato;
+    llamarInq('guardarPersona', [p], t);
+  } else if (d.inq === 'editar') {
+    S.inqEdit = S.inqEdit === d.k ? null : d.k; pintar();
+    var ed = document.querySelector('.edicion'); if (ed) ed.scrollIntoView({ block: 'nearest' });
+  } else if (d.inq === 'cancelar') { S.inqEdit = null; pintar(); }
+  else if (d.inq === 'borrar-persona') {
+    if (confirm('¿Eliminar a esta persona? Se borran todos sus datos (DNI, teléfono…) de la hoja. Sus documentos se quedan en el contrato.')) llamarInq('borrarPersona', [d.id], t);
+  } else if (d.inq === 'borrar-contrato') {
+    if (!confirm('¿Eliminar este contrato? Se borran el contrato y los datos de sus inquilinos, y su enlace deja de funcionar.')) return;
+    var docsTambien = confirm('¿Eliminar también sus documentos?\n\nAceptar: van a la papelera de Drive (se pueden recuperar durante 30 días).\nCancelar: se quedan en Drive, en Documentos/Inquilinos.');
+    llamarInq('borrarContrato', [d.id, docsTambien], t);
+  } else if (d.inq === 'guardar-doc') {
+    form = buscar('doc'); var dv = valores(form);
+    llamarInq('editarDocContrato', [{ fileId: form.dataset.id, contrato: form.dataset.contrato, nombre: dv.nombre, compartido: dv.compartido }], t);
+  } else if (d.inq === 'borrar-doc') {
+    if (confirm('¿Eliminar este documento? Va a la papelera de Drive (se puede recuperar durante 30 días).')) llamarInq('editarDocContrato', [{ fileId: d.id, borrar: true }], t);
+  } else if (d.inq === 'nuevo-enlace-persona') {
+    if (confirm('¿Cambiar su enlace personal? El que tiene ahora dejará de funcionar y tendrás que darle el nuevo.')) llamarInq('nuevoEnlacePersona', [d.id], t);
+  } else if (d.inq === 'nuevo-enlace') {
+    if (confirm('¿Cambiar el enlace? El que tienen ahora dejará de funcionar y tendrás que darles el nuevo.')) llamarInq('nuevoEnlaceContrato', [d.id], t);
+  } else if (d.inq === 'copiar') {
+    var inp = t.parentNode.querySelector('input');
+    inp.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    if (!ok && navigator.clipboard) navigator.clipboard.writeText(inp.value).then(function () {}, function () {});
+    t.textContent = '¡Copiado!'; setTimeout(function () { t.textContent = 'Copiar'; }, 1500);
+  } else if (d.inq === 'mover-doc') {
+    llamarInq('moverDocContrato', [{ fileId: d.id, contrato: d.contrato, compartido: !!d.compartido }], t);
+  } else if (d.inq === 'traer-doc') {
+    form = buscar('traer'); var tv = valores(form);
+    llamarInq('moverDocContrato', [{ fileId: tv.fileId, contrato: form.dataset.contrato, compartido: tv.compartido }], t);
+  } else if (d.inq === 'subir-doc') {
+    form = buscar('subir'); var sv = valores(form), f = form.querySelector('input[type=file]').files[0];
+    if (!f) { alert('Elige el archivo'); return; }
+    if (f.size > 20 * 1024 * 1024) { alert('El archivo pesa más de 20 MB'); return; }
+    var rd = new FileReader();
+    t.textContent = 'Subiendo…'; t.disabled = true;
+    rd.onload = function () {
+      var b64 = String(rd.result).split(',')[1];
+      t.disabled = false;
+      llamarInq('subirDocContrato', [{ contrato: form.dataset.contrato, tipo: sv.tipo, persona: sv.persona, titulo: sv.titulo, compartido: sv.compartido, mime: f.type, b64: b64 }], t);
+    };
+    rd.readAsDataURL(f);
+  }
+}
+
+
+/* ---------- hipoteca y seguros (solo propietario) ---------- */
+function cuotaFrancesa(C, tin, n) {
+  var i = tin / 1200;
+  if (!n) return 0;
+  return i ? C * i / (1 - Math.pow(1 + i, -n)) : C / n;
+}
+// Lo pagado por un gasto fijo en los últimos 12 meses (para proponer la prima actual)
+function ultimos12(c) {
+  var h = S.data.hoy, desde = (Number(h.slice(0, 4)) - 1) + h.slice(4);
+  return suma(S.data.movimientos.filter(function (m) { return m.c === c && m.fecha > desde && m.fecha <= h; }));
+}
+function numero(v) { return v === '' || v == null || v === false ? NaN : Number(String(v).replace(',', '.')); }
+var BONIS = [['Nomina', 'Nómina o ingresos, recibos y tarjeta', 0.35], ['Vida', 'Seguro de vida', 0.35], ['Hogar', 'Seguro de hogar', 0.15], ['Alarma', 'Alarma', 0.15]];
+function sumaMeses(f, k) {
+  var p = f.split('-').map(Number), t = (p[0] * 12 + p[1] - 1) + k;
+  return Math.floor(t / 12) + '-' + ('0' + (t % 12 + 1)).slice(-2) + '-' + ('0' + p[2]).slice(-2);
+}
+function calculoSeguros(d) {
+  var C0 = numero(d.capitalInicial), base = numero(d.interesBase), N = Math.round(numero(d.cuotas));
+  if (!(C0 > 0) || !(base >= 0) || !(N > 0)) return null;
+  var tope = numero(d.topeBon); if (!(tope >= 0)) tope = Infinity;
+  var bon = {};
+  BONIS.forEach(function (b) { var v = numero(d['bon' + b[0]]); bon[b[0]] = { tengo: d['tengo' + b[0]] === true, pts: v >= 0 ? v : b[2] }; });
+  var rebaja = function (sin) {
+    var s = 0; BONIS.forEach(function (b) { if (bon[b[0]].tengo && sin.indexOf(b[0]) < 0) s += bon[b[0]].pts; });
+    return Math.min(tope, s);
+  };
+  var tin = base - rebaja([]);
+  // cuotas ya pagadas hasta hoy
+  var pagadas = 0, pc = String(d.primeraCuota || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(pc)) {
+    var h = S.data.hoy.split('-').map(Number), p = pc.split('-').map(Number);
+    pagadas = Math.max(0, Math.min(N, (h[0] - p[0]) * 12 + (h[1] - p[1]) + (h[2] >= p[2] ? 1 : 0)));
+  }
+  var n = N - pagadas;
+  var C = numero(d.capital), aprox = false;
+  if (!(C > 0)) {
+    aprox = true; C = C0;
+    var q0 = cuotaFrancesa(C0, tin, N);
+    for (var k = 0; k < pagadas; k++) C = C * (1 + tin / 1200) - q0;
+  }
+  var actual = n > 0 ? cuotaFrancesa(C, tin, n) : 0;
+  var uno = function (X, prima) {
+    prima = numero(prima) || 0;
+    var pts = rebaja([]) - rebaja([X]);
+    var extraMes = n > 0 ? cuotaFrancesa(C, base - rebaja([X]), n) - actual : 0, extraAnio = extraMes * 12;
+    return { tengo: bon[X].tengo, bon: pts, prima: prima, extraMes: extraMes, extraAnio: extraAnio, extraTotal: extraMes * n, maxAnio: prima - extraAnio, maxMes: (prima - extraAnio) / 12 };
+  };
+  var hog = uno('Hogar', d.primaHogar), vid = uno('Vida', d.primaVida);
+  var ambosMes = n > 0 ? cuotaFrancesa(C, base - rebaja(['Hogar', 'Vida']), n) - actual : 0;
+  return {
+    C0: C0, base: base, N: N, tin: tin, rebaja: rebaja([]), suma: BONIS.reduce(function (s, b) { return s + (bon[b[0]].tengo ? bon[b[0]].pts : 0); }, 0), tope: tope,
+    cuotaInicial: cuotaFrancesa(C0, base, N), cuotaBonif: cuotaFrancesa(C0, tin, N), pagadas: pagadas, n: n, capital: C, aprox: aprox, cuota: actual,
+    fin: /^\d{4}-\d{2}-\d{2}$/.test(pc) ? sumaMeses(pc, N - 1) : '', hogar: hog, vida: vid, ambosAnio: ambosMes * 12
+  };
+}
+function veredicto(ahorro) {
+  return ahorro > 0.5 ? '<b class="pos">Te interesa: ahorras ' + eur(ahorro) + ' al año</b>'
+    : ahorro < -0.5 ? '<b class="neg">No te interesa: pierdes ' + eur(-ahorro) + ' al año</b>' : '<b>Te da igual (la diferencia es mínima)</b>';
+}
+function pct(n) { return (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 3 }); }
+function fila(a, b) { return '<div class="fl"><span>' + a + '</span><span class="num">' + b + '</span></div>'; }
+function resumenHipoteca(cal) {
+  if (!cal) return '<p class="sub">Rellena abajo, en «Datos del préstamo», el préstamo inicial, el interés sin bonificaciones y el número de cuotas.</p>';
+  var h = fila('Préstamo inicial', eur(cal.C0)) +
+    fila('Interés inicial, sin bonificaciones', pct(cal.base) + ' %') +
+    fila('Bonificaciones marcadas', cal.rebaja ? '−' + pct(cal.rebaja) + ' puntos' + (cal.suma > cal.tope ? ' (máximo ' + pct(cal.tope) + ')' : '') : 'ninguna') +
+    '<div class="fl" style="font-size:16px"><b>Interés que pagas ahora</b><b class="num">' + pct(cal.tin) + ' %</b></div>' +
+    fila('Cuota sin bonificaciones', eur(cal.cuotaInicial) + ' /mes') +
+    fila('Cuota con tus bonificaciones', eur(cal.pagadas ? cal.cuota : cal.cuotaBonif) + ' /mes' + (cal.pagadas && cal.aprox ? ' (aprox.)' : '')) +
+    fila('Cuotas', cal.pagadas ? cal.pagadas + ' pagadas · quedan ' + cal.n + ' de ' + cal.N : cal.N);
+  if (cal.pagadas) h += fila('Capital pendiente' + (cal.aprox ? ' (aprox.)' : ' (según el banco)'), eur(cal.capital, 0));
+  if (cal.fin) h += fila('Última cuota', fecha(cal.fin));
+  if (cal.aprox && cal.pagadas) h += '<p class="sub" style="margin:6px 0 0">El capital pendiente está calculado como si siempre hubieras pagado el interés de ahora. Si quieres la cifra exacta, cópiala de la app del banco en «Datos del préstamo».</p>';
+  return h;
+}
+function bloqueSeguro(nombre, x, n) {
+  var h = '<div style="border:1px solid var(--ring);border-radius:10px;padding:10px 12px;margin:8px 0"><b>' + nombre + '</b>';
+  if (!x.tengo || !x.bon) return h + '<p style="margin:6px 0 0">No tienes marcada su bonificación: cambiarlo no te sube la cuota. Te interesa cualquier seguro más barato que el que pagas' + (x.prima ? ' (' + eur(x.prima) + ' al año)' : '') + '.</p></div>';
+  h += '<div style="margin-top:6px">' +
+    fila('Pagas ahora al banco', x.prima ? eur(x.prima / 12) + ' /mes · ' + eur(x.prima) + ' /año' : 'sin dato') +
+    fila('Si lo quitas, pierdes ' + num(x.bon, 2) + ' puntos y tu cuota sube', '+' + eur(x.extraMes) + ' /mes · +' + eur(x.extraAnio) + ' /año') +
+    fila('En lo que queda de hipoteca (' + num(n / 12, 1) + ' años)', '+' + eur(x.extraTotal, 0) + ' en total') + '</div>';
+  if (!x.prima) h += '<p style="margin:8px 0 0" class="sub">Pon en «Datos del préstamo» lo que pagas al año por este seguro y te digo el precio máximo que te compensa.</p>';
+  else if (x.maxAnio > 0) h += '<p style="margin:8px 0 0">Te compensa cambiar si el seguro nuevo cuesta <b>menos de ' + eur(x.maxMes) + ' al mes</b> (<b>' + eur(x.maxAnio) + ' al año</b>).</p>';
+  else h += '<p style="margin:8px 0 0" class="neg">Con estos números no te compensa cambiarlo a ningún precio: la bonificación vale más de lo que pagas por el seguro.</p>';
+  return h + '</div>';
+}
+function analisisSeguros(cal) {
+  if (!cal) return '';
+  if (cal.n <= 0) return '<div class="card"><h2>Hipoteca pagada</h2><p class="sub">Según las fechas, ya no quedan cuotas.</p></div>';
+  var h = '<div class="card"><h2>¿Te compensa cambiar los seguros?</h2>' +
+    bloqueSeguro('Seguro de hogar', cal.hogar, cal.n) + bloqueSeguro('Seguro de vida', cal.vida, cal.n);
+  if (cal.hogar.bon && cal.vida.bon) h += '<p class="sub">Si quitas los dos, la cuota sube ' + eur(cal.ambosAnio / 12) + ' al mes (' + eur(cal.ambosAnio) + ' al año).</p>';
+  return h + '</div>';
+}
+function listaOfertas(cal) {
+  var of = S.hip.ofertas;
+  if (!of.length) return '<p class="sub">Apunta aquí los precios que te den otras aseguradoras y te digo si te interesan.</p>';
+  return '<div>' + of.map(function (o) {
+    var x = o.seguro === 'vida' ? cal && cal.vida : cal && cal.hogar;
+    var ahorro = x ? x.prima - o.prima - x.extraAnio : null;
+    return '<div class="of"><div><b>' + (o.seguro === 'vida' ? 'Vida' : 'Hogar') + '</b> · ' + esc(o.compania || 'Sin nombre') + (o.nota ? '<div class="sub" style="margin:0">' + esc(o.nota) + '</div>' : '') + '</div>' +
+      '<div class="num precio">' + eur(o.prima / 12) + ' /mes<div class="sub" style="margin:0">' + eur(o.prima) + ' /año</div></div>' +
+      '<div class="ver">' + (!x || !x.prima ? '<span class="sub">Falta lo que pagas ahora por este seguro</span>' : veredicto(ahorro) + (Math.abs(ahorro) > 0.5 ? '<div class="sub" style="margin:0">≈ ' + eur(Math.abs(ahorro) * cal.n / 12, 0) + ' en lo que queda de hipoteca, si los precios no cambian</div>' : '')) + '</div>' +
+      '<div class="quitar"><button class="btn" data-hip="anular-oferta" data-id="' + esc(o.id) + '">Quitar</button></div></div>';
+  }).join('') + '</div>';
+}
+function repintarHipoteca(form) {
+  var cal = calculoSeguros(valores(form));
+  document.getElementById('hip-resumen').innerHTML = resumenHipoteca(cal);
+  document.getElementById('hip-calc').innerHTML = analisisSeguros(cal);
+  document.getElementById('hip-ofertas').innerHTML = listaOfertas(cal);
+  var g = document.querySelector('[data-hip="guardar-datos"]'); if (g) g.textContent = 'Guardar cambios';
+}
+function pantallaHipoteca() {
+  var h = '<button class="btn back" data-ir="' + principal() + '">← Volver</button><h2 style="font-size:20px;margin:4px 0 12px">Hipoteca y seguros</h2>';
+  if (!S.hip) {
+    google.script.run.withSuccessHandler(function (json) { S.hip = JSON.parse(json); if (S.pantalla === 'hipoteca') pintar(); })
+      .withFailureHandler(function (e) { document.getElementById('app').innerHTML = h + '<div class="card aviso"><h2>No se ha podido abrir</h2><p class="sub">' + esc(e.message) + '</p></div>'; })
+      .hipotecaDatos(K);
+    return h + '<div class="vacio">Cargando…</div>';
+  }
+  var d = Object.assign({}, S.hip.datos);
+  var ph = ultimos12('seguro-hogar'), pv = ultimos12('seguro-vida');
+  if (d.topeBon === undefined || d.topeBon === '') d.topeBon = 1;
+  BONIS.forEach(function (b) { if (d['bon' + b[0]] === undefined || d['bon' + b[0]] === '') d['bon' + b[0]] = b[2]; });
+  if (!d.primaHogar && ph) d.primaHogar = Math.round(ph * 100) / 100;
+  if (!d.primaVida && pv) d.primaVida = Math.round(pv * 100) / 100;
+  var cal = calculoSeguros(d);
+  var campo = function (id, l, ph, paso, tipo) {
+    return '<label>' + l + '<input name="' + id + '" type="' + (tipo || 'number') + '"' + (tipo ? '' : ' step="' + (paso || '0.01') + '" inputmode="decimal"') + ' value="' + esc(d[id] === undefined ? '' : d[id]) + '" placeholder="' + esc(ph || '') + '"></label>';
+  };
+  var faltan = !(numero(d.capitalInicial) > 0 && numero(d.interesBase) >= 0 && numero(d.cuotas) > 0);
+  h += '<div class="card" data-form="hipoteca"><h2>Tu hipoteca</h2><div id="hip-resumen">' + resumenHipoteca(cal) + '</div>' +
+    '<h3 style="font-size:15px;margin:16px 0 4px">Bonificaciones</h3><p class="sub" style="margin:0 0 6px">Marca las que tienes: el interés se recalcula solo.</p>' +
+    BONIS.map(function (b) {
+      return '<div class="fl" style="align-items:center"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);margin:0;flex:1;min-width:180px">' +
+        '<input type="checkbox" name="tengo' + b[0] + '"' + (d['tengo' + b[0]] === true ? ' checked' : '') + ' style="width:20px;height:20px">' + b[1] + '</label>' +
+        '<span class="num" style="display:flex;align-items:center;gap:6px">−<input name="bon' + b[0] + '" type="number" step="0.01" inputmode="decimal" value="' + esc(d['bon' + b[0]]) + '" style="width:76px;text-align:right"> puntos</span></div>';
+    }).join('') +
+    '<details' + (faltan ? ' open' : '') + ' style="margin-top:12px"><summary style="font-size:15px;font-weight:600;color:var(--ink)">Datos del préstamo</summary><div class="form">' +
+    campo('capitalInicial', 'Préstamo inicial €', 'Ej.: 105000') + campo('interesBase', 'Interés inicial sin bonificaciones (TIN %)', 'Ej.: 3,45', '0.001') +
+    campo('cuotas', 'Número total de cuotas', 'Ej.: 359', '1') + campo('primeraCuota', 'Fecha de la primera cuota', '', '', 'date') +
+    campo('topeBon', 'Máximo de bonificación (puntos)', 'Ej.: 1', '0.01') +
+    campo('primaHogar', 'Seguro de hogar del banco (€ al año)', 'Ej.: 414', '0.01') + campo('primaVida', 'Seguro de vida del banco (€ al año)', 'Ej.: 450', '0.01') +
+    campo('capital', 'Capital pendiente según el banco € (opcional)', 'Si lo dejas vacío, lo calculo yo') +
+    '</div></details>' +
+    '<button class="btn primario" data-hip="guardar-datos" style="margin-top:10px">Guardar</button></div>';
+  h += '<div id="hip-calc">' + analisisSeguros(cal) + '</div>';
+  h += '<div class="card"><h2>Ofertas de otros seguros</h2><div id="hip-ofertas">' + listaOfertas(cal) + '</div>' +
+    '<div class="form" data-form="oferta" style="margin-top:10px">' +
+    '<label>Seguro<select name="seguro"><option value="hogar">Hogar</option><option value="vida">Vida</option></select></label>' +
+    '<label>Compañía<input name="compania" maxlength="80" placeholder="Ej.: Mapfre"></label>' +
+    '<label>Precio €<input name="prima" type="number" step="0.01" inputmode="decimal"></label>' +
+    '<label>El precio es<select name="periodo"><option value="anio">al año</option><option value="mes">al mes</option></select></label>' +
+    '<label>Nota<input name="nota" maxlength="200" placeholder="Ej.: mismas coberturas, franquicia 150 €"></label></div>' +
+    '<button class="btn primario" data-hip="guardar-oferta">Añadir oferta</button></div>';
+  h += '<p class="sub">Es una estimación con cuota francesa. Antes de cambiar, comprueba que el seguro nuevo cumple lo que pide el banco (coberturas, capital asegurado, beneficiario) y si el seguro de vida del banco sube con la edad.</p>';
+  return h;
+}
+function accionHip(t) {
+  var d = t.dataset, form;
+  var llamar = function (fn, arg) {
+    var txt = t.textContent; t.textContent = 'Guardando…'; t.disabled = true;
+    google.script.run.withSuccessHandler(function (json) { S.hip = JSON.parse(json); pintar(); })
+      .withFailureHandler(function (e) { t.textContent = txt; t.disabled = false; alert(e.message); })[fn](K, arg);
+  };
+  if (d.hip === 'guardar-datos') { form = document.querySelector('[data-form="hipoteca"]'); llamar('guardarHipoteca', valores(form)); }
+  else if (d.hip === 'guardar-oferta') { form = document.querySelector('[data-form="oferta"]'); llamar('guardarOferta', valores(form)); }
+  else if (d.hip === 'anular-oferta') { if (confirm('¿Quitar esta oferta?')) llamar('anularOferta', d.id); }
+}
+
+/* ---------- ver PDF ---------- */
+// El dashboard va dentro de un marco protegido de Google donde el navegador no muestra PDF:
+// se dibuja cada página con pdf.js (también funciona en el móvil).
+function pintarPdf(bytes, el) {
+  el.innerHTML = '<div class="vacio">Cargando…</div>';
+  pdfjsLib.getDocument({ data: bytes }).promise.then(function (doc) {
+    el.innerHTML = '';
+    var ancho = Math.min(el.clientWidth - 16, 900), n = 1;
+    var sig = function () {
+      if (n > doc.numPages) return;
+      doc.getPage(n++).then(function (pg) {
+        var v0 = pg.getViewport({ scale: 1 }), esc = ancho / v0.width, dpr = window.devicePixelRatio || 1;
+        var vp = pg.getViewport({ scale: esc * dpr }), cv = document.createElement('canvas');
+        cv.width = vp.width; cv.height = vp.height; cv.style.width = (vp.width / dpr) + 'px';
+        el.appendChild(cv);
+        pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(sig);
+      });
+    };
+    sig();
+  }).catch(function () { el.innerHTML = '<div class="vacio">No se ha podido mostrar. Pulsa «Descargar».</div>'; });
+}
+// El lector de PDF (pdf.js) se descarga solo la primera vez que abres un PDF, no al abrir el dashboard
+var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', PDFJS_ESPERA = null;
+function conPdfJs(cb) {
+  if (window.pdfjsLib) return cb(true);
+  if (!PDFJS_ESPERA) {
+    PDFJS_ESPERA = [];
+    var carga = function (f, sig) { var sc = document.createElement('script'); sc.src = PDFJS_URL + f; sc.onload = sig; sc.onerror = function () { fin(false); }; document.head.appendChild(sc); };
+    var fin = function (ok) { var l = PDFJS_ESPERA; if (!l) return; PDFJS_ESPERA = null; l.forEach(function (f) { f(ok && !!window.pdfjsLib); }); };
+    carga('pdf.min.js', function () { carga('pdf.worker.min.js', function () { fin(true); }); });
+  }
+  PDFJS_ESPERA.push(cb);
+}
+function mostrarArchivo(f) {
+  var bin = atob(f.b64), arr = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  var url = URL.createObjectURL(new Blob([arr], { type: f.tipo }));
+  var m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = '<div class="box"><div class="bar"><span>' + esc(f.nombre) + '</span>' +
+    '<a class="btn" href="' + url + '" download="' + esc(f.nombre) + '">Descargar</a>' +
+    '<button class="btn" data-cerrar>Cerrar</button></div>' +
+    '<div class="hojas"></div></div>';
+  var hojas = m.querySelector('.hojas');
+  if (f.tipo.indexOf('image/') === 0) hojas.innerHTML = '<img src="' + url + '" alt="">';
+  else if (f.tipo === 'application/pdf') { hojas.innerHTML = '<div class="vacio">Cargando…</div>'; conPdfJs(function (ok) { if (ok) pintarPdf(arr, hojas); else hojas.innerHTML = '<div class="vacio">Pulsa «Descargar» para abrirlo.</div>'; }); }
+  else hojas.innerHTML = '<div class="vacio">Pulsa «Descargar» para abrirlo.</div>';
+  m.addEventListener('click', function (e) { if (e.target === m || e.target.hasAttribute('data-cerrar')) { m.remove(); URL.revokeObjectURL(url); } });
+  document.body.appendChild(m);
+}
+function abrir(tipo, id, btn) {
+  var cargando = null;
+  if (!btn) { cargando = document.createElement('div'); cargando.className = 'modal'; cargando.innerHTML = '<div class="card" style="margin:0">Abriendo factura…</div>'; document.body.appendChild(cargando); btn = { textContent: '', disabled: false }; }
+  var txt = btn.textContent; btn.textContent = 'Abriendo…'; btn.disabled = true;
+  google.script.run.withSuccessHandler(function (f) {
+    if (cargando) cargando.remove();
+    btn.textContent = txt; btn.disabled = false;
+    mostrarArchivo(f);
+  }).withFailureHandler(function (e) { if (cargando) cargando.remove(); btn.textContent = txt; btn.disabled = false; alert(e.message); })
+    .verArchivo(K, S.vista, tipo, id);
+}
+
+
+/* ---------- resumen para la renta ---------- */
+function pantallaRenta() {
+  var h = '<button class="btn back" data-ir="' + principal() + '">← Volver</button><h2 style="font-size:20px;margin:4px 0 12px">Resumen para la renta ' + esc(S.year) + '</h2>';
+  if (!S.ren || S.ren.anio !== Number(S.year)) {
+    if (S.renCargando !== S.year) {
+      S.renCargando = S.year;
+      google.script.run.withSuccessHandler(function (json) { S.ren = JSON.parse(json); S.renCargando = null; if (S.pantalla === 'renta') pintar(); })
+        .withFailureHandler(function (e) { S.renCargando = null; document.getElementById('app').innerHTML = h + '<div class="card aviso"><h2>No se ha podido abrir</h2><p class="sub">' + esc(e.message) + '</p></div>'; })
+        .rentaDatos(K, S.year);
+    }
+    return h + '<div class="vacio">Calculando… (la primera vez crea la hoja de la renta y tarda un poco)</div>';
+  }
+  var R = S.ren, AP = {}, am = R.amortizacion;
+  R.apartados.forEach(function (a) { AP[a[0]] = a[1]; });
+  var opciones = function (sel, conAuto) {
+    return (conAuto ? '<option value="">Automático</option>' : '') + R.apartados.map(function (a) { return '<option value="' + a[0] + '"' + (a[0] === sel ? ' selected' : '') + '>' + esc(a[1]) + '</option>'; }).join('');
+  };
+  var linea = function (l, conMover) {
+    var extra = '';
+    if (l.aMano && l.id) extra = '<button class="btn" data-ren="borrar-manual" data-id="' + esc(l.id) + '">Quitar</button>';
+    else if (conMover && l.id && !l.calculado) extra = '<select class="ren-mover" data-id="' + esc(l.id) + '" data-factura="' + esc(l.concepto + ' ' + fecha(l.fecha)) + '" title="Cambiar de apartado" style="max-width:190px;font-size:12px">' + opciones(l.cambiada ? l.apartado : '', true) + '</select>';
+    return '<div class="fl"><span>' + esc(l.concepto) + ' <span class="sub" style="font-size:12px">' + fecha(l.fecha) + (l.numero ? ' · ' + esc(l.numero) : '') + '</span>' +
+      (l.cambiada ? '<span class="tag">cambiada a mano</span>' : '') + (l.calculado ? '<span class="tag">calculado</span>' : '') + (l.aMano ? '<span class="tag">a mano</span>' : '') + '</span>' +
+      '<span class="num" style="display:flex;gap:8px;align-items:center">' + extra + eur(l.importe) + '</span></div>';
+  };
+  var bloque = function (b, n) {
+    return '<details style="margin:6px 0"><summary style="font-size:14px;color:var(--ink);display:flex;justify-content:space-between;gap:8px"><span>' + n + '. ' + esc(b.titulo) + ' <span class="sub" style="font-size:12px">(' + b.lineas.length + ')</span></span><b class="num">' + eur(b.total) + '</b></summary>' + (b.completo ? '<p class="sub" style="margin:4px 6px">Total ' + eur(b.completo) + ' × ' + R.dias + '/' + R.diasAnio + ' días alquilado: solo desgrava la parte del tiempo que estuvo alquilado.</p>' : '') +
+      (b.lineas.length ? b.lineas.map(function (l) { return linea(l, true); }).join('') : '<p class="sub" style="margin:4px 6px">Nada este año.</p>') + '</details>';
+  };
+  h += '<div class="kpis">' +
+    kpi('Ingresos íntegros', eur(R.ingresos.total), 'Solo la renta de ' + R.anio) +
+    kpi('Gastos deducibles', eur(R.totalGastos), 'Incluye amortización') +
+    kpi('Rendimiento neto', '<span class="' + (R.neto >= 0 ? 'pos' : 'neg') + '">' + eur(R.neto) + '</span>', 'Ingresos − gastos') +
+    kpi('Días alquilado', R.dias + ' de ' + R.diasAnio, R.diasAMano ? 'Puesto a mano' : 'Según los contratos') + '</div>';
+  h += '<div class="card"><h2>Hoja de la renta</h2><p class="sub">Está en tu Drive, junto a la hoja del dashboard. La pestaña «Renta ' + R.anio + '» se rehace cada vez que abres esta pantalla, con las facturas que haya leído el robot.</p>' +
+    '<a class="btn primario" href="' + esc(R.url) + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">Abrir la hoja de la renta</a></div>';
+  h += '<div class="card"><h2>Ingresos íntegros · ' + eur(R.ingresos.total) + '</h2><p class="sub">Solo la renta de los meses de ' + R.anio + '. Los suministros que te devuelven los inquilinos no cuentan como ingreso; sus facturas sí cuentan como gasto (en «Suministros»).</p>' +
+    '<details><summary>Ver los ' + R.ingresos.lineas.length + ' meses</summary>' + R.ingresos.lineas.map(function (l) { return linea(l, false); }).join('') + '</details></div>';
+  h += '<div class="card"><h2>Intereses y conservación · ' + eur(R.grupoAdeducible) + '</h2><p class="sub">Intereses y demás gastos de financiación y de conservación y reparación. Entre los dos no pueden pasar de los ingresos.</p>' +
+    bloque(R.bloques[0], 1) + bloque(R.bloques[1], 2) +
+    (R.exceso > 0 ? '<p class="sub neg" style="margin:6px 0 0">Pasan de los ingresos en ' + eur(R.exceso) + ': ese exceso no desgrava este año, pero se puede aplicar en los 4 siguientes.</p>' : '') + '</div>';
+  h += '<div class="card"><h2>Otros gastos necesarios · ' + eur(R.grupoB) + '</h2>' +
+    R.bloques.slice(2).map(function (b, i) { return bloque(b, i + 1); }).join('') + '</div>';
+  var campoP = function (id, l) { return '<label>' + esc(l) + '<input name="' + id + '" type="number" step="0.01" inputmode="decimal" value="' + esc(R.datosPiso[id] == null ? '' : R.datosPiso[id]) + '"></label>'; };
+  h += '<div class="card"><h2>Amortización · ' + eur(am.total) + '</h2>' +
+    '<div class="fl"><span><b>Inmueble</b> · 3 % de ' + eur(am.base) + ' × ' + R.dias + '/' + R.diasAnio + ' días</span><b class="num">' + eur(am.inmueble) + '</b></div>' +
+    '<p class="sub" style="margin:4px 6px 8px">3 % sobre el mayor entre lo que costó (' + eur(am.coste) + (am.mejorasFacturas ? ', con ' + eur(am.mejorasFacturas) + ' de mejoras' : '') + ') y el valor catastral (' + eur(R.datosPiso.valorCatastral || 0) + '), quitando el suelo: la construcción es el ' + num(am.pctConstruccion * 100, 2) + ' % del valor catastral.</p>' +
+    '<details><summary>Datos del piso y días alquilado</summary><div class="form" data-form="ren-piso">' + R.camposPiso.map(function (c) { return campoP(c[0], c[1]); }).join('') + '</div>' +
+    '<button class="btn primario" data-ren="piso">Guardar datos del piso</button>' +
+    '<div class="form" data-form="ren-dias" style="margin-top:12px"><label>Días alquilado en ' + R.anio + ' (vacío = según los contratos: ' + R.diasContratos + ')<input name="dias" type="number" step="1" min="0" max="366" value="' + (R.diasAMano ? R.dias : '') + '"></label></div>' +
+    '<button class="btn" data-ren="dias">Guardar días</button></details>' +
+    '<div class="fl" style="margin-top:8px"><span><b>Muebles y electrodomésticos</b> · 10 % al año desde el mes de compra</span><b class="num">' + eur(am.totalMuebles) + '</b></div>' +
+    am.muebles.map(function (l) {
+      var extra = l.aMano ? '<button class="btn" data-ren="borrar-mueble" data-id="' + esc(l.id) + '">Quitar</button>' :
+        '<select class="ren-mover" data-id="' + esc(l.id) + '" data-factura="' + esc(l.concepto) + '" style="max-width:190px;font-size:12px">' + opciones('mueble', true) + '</select>';
+      return '<div class="fl"><span>' + esc(l.concepto) + ' <span class="sub" style="font-size:12px">compra ' + fecha(l.fecha) + ' · ' + eur(l.compra) + (l.factura ? ' · ' + esc(l.factura) : '') + '</span>' + (l.deFactura ? '<span class="tag">factura</span>' : '') + '</span>' +
+        '<span class="num" style="display:flex;gap:8px;align-items:center">' + extra + eur(l.importe) + '</span></div>';
+    }).join('') +
+    '<details style="margin-top:8px"><summary>Añadir un mueble comprado sin factura en el dashboard</summary><div class="form" data-form="ren-mueble">' +
+    '<label>Qué es<input name="nombre" maxlength="80" placeholder="Ej.: Sofá"></label><label>Nº de factura<input name="factura" maxlength="40"></label>' +
+    '<label>Importe €<input name="importe" type="number" step="0.01" inputmode="decimal"></label><label>Fecha de compra<input name="fecha" type="date"></label></div>' +
+    '<button class="btn primario" data-ren="mueble">Añadir mueble</button></details></div>';
+  h += '<div class="card"><h2>Añadir un gasto a mano</h2><p class="sub">Para lo que no llega por factura: diferencia TAE/TIN, gastos del contrato, abogado, impagos…</p><div class="form" data-form="ren-manual">' +
+    '<label>Apartado<select name="apartado">' + R.apartados.filter(function (a) { return a[0] !== 'no' && a[0] !== 'mejora'; }).map(function (a) { return '<option value="' + a[0] + '">' + esc(a[1]) + '</option>'; }).join('') + '</select></label>' +
+    '<label>Concepto<input name="concepto" maxlength="120"></label><label>Importe €<input name="importe" type="number" step="0.01" inputmode="decimal"></label></div>' +
+    '<button class="btn primario" data-ren="manual">Añadir a ' + R.anio + '</button></div>';
+  if (R.mejoras.length || R.noDesgrava.length) {
+    h += '<div class="card"><h2>Fuera de los gastos del año</h2>' +
+      (R.mejoras.length ? '<p class="sub" style="margin:4px 0">Mejoras: se suman al valor del piso (amortización)</p>' + R.mejoras.map(function (l) { return linea(l, true); }).join('') : '') +
+      (R.noDesgrava.length ? '<p class="sub" style="margin:8px 0 4px">No desgravan</p>' + R.noDesgrava.map(function (l) { return linea(l, true); }).join('') : '') + '</div>';
+  }
+  h += '<p class="sub">Cada factura va a su apartado según su tipo (luz, agua, gas → suministros; comunidad y limpieza → servicios de terceros; impuestos → tributos; seguros → primas; hipoteca → intereses; «otros» → conservación y reparación). Si una no va donde toca, cámbiala con su desplegable. ' +
+    'Los intereses de las cuotas sin recibo se calculan con los datos de la pantalla Hipoteca. Es una ayuda para preparar la declaración: revísala antes de presentarla (sobre todo el seguro de vida, que Hacienda no siempre admite, y la reducción por alquiler de vivienda, que depende del contrato).</p>';
+  return h;
+}
+function accionRenta(t) {
+  var d = t.dataset, arg = { anio: S.ren.anio };
+  var form = function (n) { return valores(document.querySelector('[data-form="ren-' + n + '"]')); };
+  if (d.ren === 'piso') Object.assign(arg, form('piso'), { tipo: 'piso' });
+  else if (d.ren === 'dias') Object.assign(arg, form('dias'), { tipo: 'dias' });
+  else if (d.ren === 'mueble') Object.assign(arg, form('mueble'), { tipo: 'mueble' });
+  else if (d.ren === 'manual') Object.assign(arg, form('manual'), { tipo: 'manual' });
+  else if (d.ren === 'borrar-manual' || d.ren === 'borrar-mueble') {
+    if (!confirm('¿Quitar este apunte?')) return;
+    Object.assign(arg, { tipo: d.ren, id: d.id });
+  } else return;
+  guardarRen(arg, t);
+}
+function guardarRen(arg, el) {
+  var txt = el.textContent; if (el.tagName === 'BUTTON') { el.textContent = 'Guardando…'; } el.disabled = true;
+  google.script.run.withSuccessHandler(function (json) { S.ren = JSON.parse(json); pintar(); })
+    .withFailureHandler(function (e) { if (el.tagName === 'BUTTON') el.textContent = txt; el.disabled = false; alert(e.message); })
+    .guardarDeclaracion(K, arg);
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('button');
+  if (!t) return;
+  var d = t.dataset;
+  if (d.calMov) { S.calOff = d.calMov === 'hoy' ? 0 : Math.max(-5, S.calOff + Number(d.calMov)); pintar(); return; }
+  if (d.year) { if (modoAlq()) S.yearAlq = d.year; else S.year = d.year; pintar(); }
+  else if (d.filtro) { pulsarFiltro(d.filtro); pintar(); }
+  else if (d.ir) { if (d.ir === 'cobrar') S.cobroAbierto = true; if (d.ir === 'gastonuevo') S.gastoAbierto = true; if (d.ir === 'inquilinos') S.inq = null; if (d.ir === 'hipoteca') S.hip = null; if (d.ir === 'renta') S.ren = null; S.pantalla = d.ir; S.filtro = 'todos'; pintar(); window.scrollTo(0, 0); }
+  else if (d.deshacer) {
+    if (confirm('¿Deshacer la confirmación de esta factura? Se quita de las cuentas y de tu Drive, y vuelve a «Documentos por confirmar» para que la revises.')) escribir('deshacerConfirmacion', [d.deshacer], t);
+  }
+  else if (d.autoVisto) {
+    var av = autoVistas(); d.autoVisto.split(',').forEach(function (id) { av[id] = Date.now(); });
+    try { localStorage.setItem('piso-auto-vistas', JSON.stringify(av)); } catch (err) {}
+    pintar();
+  }
+  else if (d.ocultarAviso) {
+    var oc = ocultos(); oc[d.ocultarAviso] = Date.now();
+    try { localStorage.setItem('piso-avisos-ocultos', JSON.stringify(oc)); } catch (err) {}
+    pintar();
+  }
+  else if (d.justificante) {
+    var jt = t.textContent; t.textContent = '…'; t.disabled = true;
+    google.script.run.withSuccessHandler(function (f) { t.textContent = jt; t.disabled = false; mostrarArchivo(f); })
+      .withFailureHandler(function (e) { t.textContent = jt; t.disabled = false; alert(e.message); })
+      .justificanteCobro(K, S.vista, d.justificante);
+  }
+  else if (d.factura) abrir('factura', d.factura, t);
+  else if (d.doc) abrir('doc', d.doc, t);
+  else if (d.pend) abrir('pendiente', d.pend, t);
+  else if (d.conf) confirmar(t);
+  else if (d.editar) {
+    var marc = [].slice.call(document.querySelectorAll('.f-it:checked')).map(function (x) { return x.value; }), fi = document.getElementById('f-imp'), fimp = fi ? fi.value : '';
+    S.editMov = S.editMov === d.editar ? null : d.editar; pintar();
+    document.querySelectorAll('.f-it').forEach(function (x) { if (marc.indexOf(x.value) >= 0) x.checked = true; });
+    if (document.getElementById('f-imp')) document.getElementById('f-imp').value = fimp; var e = document.querySelector('.editando'); if (e) e.scrollIntoView({ block: 'nearest' }); }
+  else if (d.acc === 'editar-cancelar') { S.editMov = null; pintar(); }
+  else if (d.acc === 'editar-guardar' || d.acc === 'editar-borrar' || d.acc === 'editar-restaurar') accionEditar(t);
+  else if (d.acc === 'marcar-todo') { document.querySelectorAll('.f-it').forEach(function (x) { x.checked = true; }); recalcular(); }
+  else if (d.acc === 'guardar-cobro') {
+    var imp = parseFloat(String(document.getElementById('f-imp').value).replace(',', '.'));
+    var tipo = document.getElementById('f-tipo').value;
+    if (!imp) { alert('Pon el importe'); return; }
+    var refs = tipo === 'cobro' ? [].slice.call(document.querySelectorAll('.f-it:checked')).map(function (x) { return x.value; }) : [];
+    if (tipo === 'cobro' && imp < 0) {
+      if (!refs.length) { alert('Un pago recibido no puede ser negativo. Marca lo que les devuelves (lo que está a su favor) o usa «Ajuste».'); return; }
+      if (!confirm('El total es negativo: se apunta que tú les devuelves ' + eur(-imp) + '. ¿Seguir?')) return;
+    }
+    if (tipo === 'cobro' && !refs.length && !confirm('No has marcado qué paga. Se aplicará a lo más antiguo pendiente. ¿Seguir?')) return;
+    escribir('guardarCobro', [{ tipo: tipo, fecha: document.getElementById('f-fecha').value, importe: imp, refs: refs,
+      concepto: tipo === 'cobro' ? document.getElementById('f-con').value : document.getElementById('f-motivo').value, nota: document.getElementById('f-nota').value }], t);
+  } else if (d.acc === 'guardar-renta') {
+    var renta = parseFloat(String(document.getElementById('r-renta').value).replace(',', '.'));
+    if (!(renta >= 0)) { alert('Pon la renta mensual'); return; }
+    var meses = [].slice.call(document.querySelectorAll('.r-m:checked')).map(function (x) { return Number(x.value); });
+    escribir('guardarRenta', [{ renta: renta, meses: meses, desde: document.getElementById('r-anio').value + '-' + ('0' + document.getElementById('r-mes').value).slice(-2) }], t);
+  } else if (d.acc === 'guardar-gasto') {
+    var gi = parseFloat(String(document.getElementById('g-imp').value).replace(',', '.').replace('−', '-'));
+    if (!gi) { alert('Pon el importe'); return; }
+    if (document.getElementById('g-favor').checked) gi = -Math.abs(gi);
+    if (gi < 0 && !confirm('Se apunta ' + eur(-gi) + ' a favor de los inquilinos: lo verás en «Registrar un cobro o un ajuste» para descontárselo. ¿Seguir?')) return;
+    escribir('guardarGasto', [{ c: document.getElementById('g-c').value, fecha: document.getElementById('g-fecha').value, importe: gi,
+      concepto: document.getElementById('g-con').value }], t);
+  } else if (d.anularGasto) {
+    if (confirm('¿Anular este gasto? (no se borra de la hoja, queda marcado como anulado)')) escribir('anularGasto', [d.anularGasto], t);
+  } else if (d.anular) {
+    if (confirm('¿Anular este apunte? (no se borra de la hoja, queda marcado como anulado)')) escribir('anularCobro', [d.anular], t);
+  }
+  else if (d.ficha === 'abrir' || d.ficha === 'cerrar') { S.fichaAbierta = d.ficha === 'abrir'; pintar(); }
+  else if (d.ficha === 'guardar') {
+    var fv = valores(document.querySelector('[data-form="ficha"]'));
+    t.textContent = 'Guardando…'; t.disabled = true;
+    google.script.run.withSuccessHandler(function (json) { S.data = JSON.parse(json); S.fichaAbierta = false; pintar(); alert('¡Gracias! Tus datos se han guardado.'); })
+      .withFailureHandler(function (e) { t.textContent = 'Guardar mis datos'; t.disabled = false; alert(e.message); })
+      .guardarMiFicha(K, S.vista || '', fv);
+  }
+  else if (d.inq) accionInq(t);
+  else if (d.hip) accionHip(t);
+  else if (d.ren) accionRenta(t);
+  else if (d.actualizar) { t.textContent = 'Actualizando…'; t.disabled = true; cargar(true); }
+  else if (d.vista !== undefined) { S.vista = d.vista; S.pantalla = d.vista || ROL !== 'propietario' ? 'inicio' : 'cobros'; S.filtro = 'todos'; document.getElementById('app').innerHTML = '<div class="vacio">Cargando…</div>'; cargar(); }
+});
+function enHipoteca(e) { var f = e.target.closest && e.target.closest('[data-form="hipoteca"]'); if (f) repintarHipoteca(f); }
+document.addEventListener('input', enHipoteca);
+document.addEventListener('change', function (e) {
+  enHipoteca(e);
+  if (e.target.classList.contains('f-it')) recalcular();
+  var cbox = e.target.closest && e.target.closest('[data-form="conf"]');
+  if (cbox && e.target.name === 'carpeta') cbox.querySelectorAll('.conf-gasto').forEach(function (x) { x.style.display = e.target.value === 'facturas' ? '' : 'none'; });
+  if (cbox && e.target.name === 'c') {
+    cbox.querySelector('[name=cobrar]').checked = S.data.pagaInquilino.indexOf(e.target.value) >= 0;
+    if (S.data.rentaPorGasto[e.target.value]) cbox.querySelector('[name=renta]').value = S.data.rentaPorGasto[e.target.value];
+  }
+  if (e.target.classList.contains('ren-mover')) {
+    var sel = e.target;
+    guardarRen({ anio: S.ren.anio, tipo: 'clasificar', id: sel.dataset.id, factura: sel.dataset.factura, apartado: sel.value }, sel);
+  }
+  if (e.target.id === 'f-tipo') {
+    var aj = e.target.value === 'ajuste';
+    document.querySelectorAll('.solo-cobro').forEach(function (x) { x.style.display = aj ? 'none' : ''; });
+    document.querySelectorAll('.solo-ajuste').forEach(function (x) { x.style.display = aj ? '' : 'none'; });
+  }
+});
+document.addEventListener('toggle', function (e) {
+  if (e.target.id === 'conf-det') S.confAbierto = e.target.open;
+  if (e.target.id === 'cobros-det') S.cobrosAbierto = e.target.open;
+  if (e.target.id === 'cobro-det') S.cobroAbierto = e.target.open;
+  if (e.target.id === 'gasto-det') S.gastoAbierto = e.target.open;
+  if (e.target.id === 'gastos-det') S.gastosAbierto = e.target.open;
+}, true);
+var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (S.data) dibujarGraficos(); }, 150); });
+if (!window.SIN_ENLACE) cargar();
 </script>
 </body>
 </html>
