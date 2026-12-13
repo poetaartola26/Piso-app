@@ -17,7 +17,7 @@
   <p id="sin" style="display:none">No encuentro tu enlace guardado. Pégalo aquí:<br><input id="enl" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;font:16px monospace;padding:8px"><br><small>(se ve con puntos para que no salga en las capturas)</small></p>
   <button id="go">Empezar la prueba</button>
 </div>
-<div class="c"><pre id="out">Pulsa «Empezar la prueba» y espera hasta que ponga FIN.</pre></div>
+<div class="c"><pre id="out">Pulsa «Empezar la prueba» y espera hasta que ponga FIN.</pre><div id="caja"></div></div>
 <script>
 (function () {
   var out = document.getElementById('out');
@@ -68,6 +68,31 @@
       var q = encodeURIComponent(JSON.stringify({ f: 'cargarDatos', a: [k] }));
       return jsonp(API + '?api=1&cb=CB&q=' + q).then(function (j) { return j.ok ? 'datos recibidos (' + JSON.stringify(j.r).length + ' caracteres)' : 'Google dice: ' + j.e; });
     });
+    // 7–8: tercer camino (página invisible de Google dentro de la app; aquí se ve, por si sale algún error)
+    var marco = null, origenMarco = '', esperas = {};
+    window.addEventListener('message', function (ev) {
+      if (!/^https:\/\/[\w\-]+\.googleusercontent\.com$/.test(ev.origin) && ev.origin !== 'https://script.google.com') return;
+      var d = ev.data || {};
+      if (d.lz === 'listo') { marco = ev.source; origenMarco = ev.origin; if (esperas.listo) esperas.listo(); }
+      if (d.lz === 'resp' && esperas[d.id]) esperas[d.id](d.t);
+    });
+    function pedir(q) {
+      return conTiempo(new Promise(function (si) { var id = 'p' + Math.random(); esperas[id] = si; marco.postMessage({ lz: 'pide', id: id, q: q }, origenMarco); }), 60000);
+    }
+    await prueba('7 página puente', function () {
+      var f = document.createElement('iframe');
+      f.style.cssText = 'width:100%;height:160px;border:2px dashed #c9cdd3;border-radius:12px;background:#fff';
+      document.getElementById('caja').appendChild(f);
+      var p = conTiempo(new Promise(function (si) { esperas.listo = function () { si('lista (' + origenMarco.replace('https://', '') + ')'); }; }), 30000);
+      f.src = API + '?puente=1';
+      return p;
+    });
+    if (marco) {
+      await prueba('8 puente sin llave', function () { return pedir('1'); });
+      await prueba('9 puente con llave (cargar datos)', function () {
+        return pedir(JSON.stringify({ f: 'cargarDatos', a: [k] })).then(function (t) { var j = JSON.parse(t); return j.ok ? 'datos recibidos (' + t.length + ' caracteres)' : 'Google dice: ' + j.e; });
+      });
+    }
     log('\nFIN');
   };
 })();
