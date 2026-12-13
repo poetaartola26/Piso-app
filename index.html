@@ -228,7 +228,7 @@
 /* ===== Arranque de la app: enlace guardado en el teléfono + puente con Google ===== */
 (function () {
   var CLAVE = 'lanzadera-enlace-v1';
-  var LZ_VERSION = 'ff534c82';
+  var LZ_VERSION = '275896ce';
   // El iPhone guarda la página de la app: se mira si en GitHub hay una versión más nueva y, si la hay, se carga
   try {
     fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
@@ -278,6 +278,11 @@
   // Sin enlace, o recién preparado en Safari: se enseñan las instrucciones y no arranca el dashboard
   if (!u || (!comoApp && deHash())) { window.SIN_ENLACE = true; return; }
 
+  // En el iPhone, Safari no deja que esta página pida los datos a Google (Google contesta 401).
+  // Si ya pasó una vez en este teléfono, se abre el dashboard de Google directamente.
+  function abrirDirecto() { try { localStorage.setItem('lz-directo', '1'); } catch (e) {} location.replace(u); }
+  try { if (localStorage.getItem('lz-directo') === '1') { abrirDirecto(); return; } } catch (e) {}
+
   // sin «/u/1/» (pasa al copiar la dirección con varias cuentas de Google abiertas)
   var API = u.split('?')[0].replace(/\/macros\/u\/\d+\//, '/macros/');
   var k = /[?&]k=([\w\-]+)/.exec(u)[1], d = (/[?&]d=(pc|movil)/.exec(u) || [])[1] || 'movil';
@@ -314,7 +319,11 @@
           .then(function (r) { if (!r.ok) throw new Error('Google ha contestado ' + r.status); return r.json(); })
           .then(bien)
           .catch(function (e) {
-            if (cuerpo.length < 6000) porGet(cuerpo, function (j) { PorGet = true; bien(j); }, function (m2) { mal(e.message + ' / ' + m2); });
+            if (cuerpo.length < 6000) porGet(cuerpo, function (j) { PorGet = true; bien(j); }, function (m2) {
+              // ningún camino funciona pero hay internet: es el bloqueo de Safari → dashboard directo
+              if (navigator.onLine !== false && nombre === 'cargarDatos') return abrirDirecto();
+              mal(e.message + ' / ' + m2);
+            });
             else mal(e.message);
           });
       };
